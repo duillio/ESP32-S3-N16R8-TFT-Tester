@@ -67,9 +67,9 @@ void initSharedSpiBus() {
     deselectAllSpiChipSelects();
     gTftSpi.end();
     delay(10);
-    // Explicitly bind FSPI to the mandatory GPIOs so libraries never fall back to defaults
-    gTftSpi.begin(TFT_SCLK, TFT_MISO, TFT_MOSI, TFT_CS);
-    Serial.printf("[SPI] Explicit FSPI init: SCLK=%d MOSI=%d MISO=%d CS=%d\n",
+    // Explicitly bind FSPI to mandatory GPIOs; pass ss=-1 so CS pins (10/16/18) stay pure GPIO
+    gTftSpi.begin(TFT_SCLK, TFT_MISO, TFT_MOSI, -1);
+    Serial.printf("[SPI] Explicit FSPI init: SCLK=%d MOSI=%d MISO=%d (manual CS=%d)\n",
                   TFT_SCLK, TFT_MOSI, TFT_MISO, TFT_CS);
 }
 

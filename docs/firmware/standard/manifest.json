@@ -1,6 +1,6 @@
 {
   "name": "ESP32-S3 TFT Diagnostic \u2014 ILI9341 Standard (10 MHz)",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "home_assistant_domain": "esphome",
   "new_install_prompt_erase": false,
   "builds": [

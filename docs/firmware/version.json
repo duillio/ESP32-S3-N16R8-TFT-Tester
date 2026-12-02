@@ -1,10 +1,10 @@
 {
   "project": "ESP32-S3-N16R8-TFT-Tester",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "chip_family": "ESP32-S3",
   "flash_size": "16MB",
   "psram": "8MB OPI",
-  "generated_at_utc": "2026-12-02T14:31:06Z",
+  "generated_at_utc": "2026-12-02T15:35:50Z",
   "profiles": {
     "standard": {
       "id": "standard",
@@ -13,10 +13,10 @@
       "spi_mhz": "10",
       "manifest": "standard/manifest.json",
       "merged_bin": "standard/firmware-merged.bin",
-      "merged_size_bytes": 484832,
-      "merged_sha256": "ffcc657874ce0caf59641fc7653a5a57c09c5edacddcb9006cbe03d13e6eb0b5",
-      "firmware_size_bytes": 419296,
-      "firmware_sha256": "8aaf1ba67d6a6959478c338fc09b5671abd4169d3d1b2fbeca55a1cd3b39fec1",
+      "merged_size_bytes": 473440,
+      "merged_sha256": "a0d0e7d489341ce67e61eb207a7938b99e0fcb5450d2d4ff2e1387af98fe1779",
+      "firmware_size_bytes": 407904,
+      "firmware_sha256": "0bdd97343ab3f93bf69491b6c403c2389934f45effc834ebd54472427fb426b1",
       "offsets": {
         "bootloader.bin": "0x0",
         "partitions.bin": "0x8000",
@@ -37,12 +37,12 @@
           "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
         },
         "firmware.bin": {
-          "size_bytes": 419296,
-          "sha256": "8aaf1ba67d6a6959478c338fc09b5671abd4169d3d1b2fbeca55a1cd3b39fec1"
+          "size_bytes": 407904,
+          "sha256": "0bdd97343ab3f93bf69491b6c403c2389934f45effc834ebd54472427fb426b1"
         },
         "firmware-merged.bin": {
-          "size_bytes": 484832,
-          "sha256": "ffcc657874ce0caf59641fc7653a5a57c09c5edacddcb9006cbe03d13e6eb0b5"
+          "size_bytes": 473440,
+          "sha256": "a0d0e7d489341ce67e61eb207a7938b99e0fcb5450d2d4ff2e1387af98fe1779"
         }
       }
     },
@@ -53,10 +53,10 @@
       "spi_mhz": "1",
       "manifest": "safe-mode/manifest.json",
       "merged_bin": "safe-mode/firmware-merged.bin",
-      "merged_size_bytes": 484832,
-      "merged_sha256": "3b69d600d8acb65a30b82fc6af31f8716ec92bb804afc80185ae84daaa75beb8",
-      "firmware_size_bytes": 419296,
-      "firmware_sha256": "55b3a5d09581bef696ebcbb0ed07c97b0f26c042b7e57d7a0bb6b10ddd478b94",
+      "merged_size_bytes": 473440,
+      "merged_sha256": "cdd0982329cfeb497ca61ae9d4e19d0a334ffdfda54178b661c5fadd31148f9f",
+      "firmware_size_bytes": 407904,
+      "firmware_sha256": "301a879f97c3b9277e4110e53b1ff15ed88ec28af69c521c06f74a102ab32fe9",
       "offsets": {
         "bootloader.bin": "0x0",
         "partitions.bin": "0x8000",
@@ -77,12 +77,12 @@
           "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
         },
         "firmware.bin": {
-          "size_bytes": 419296,
-          "sha256": "55b3a5d09581bef696ebcbb0ed07c97b0f26c042b7e57d7a0bb6b10ddd478b94"
+          "size_bytes": 407904,
+          "sha256": "301a879f97c3b9277e4110e53b1ff15ed88ec28af69c521c06f74a102ab32fe9"
         },
         "firmware-merged.bin": {
-          "size_bytes": 484832,
-          "sha256": "3b69d600d8acb65a30b82fc6af31f8716ec92bb804afc80185ae84daaa75beb8"
+          "size_bytes": 473440,
+          "sha256": "cdd0982329cfeb497ca61ae9d4e19d0a334ffdfda54178b661c5fadd31148f9f"
         }
       }
     },
@@ -93,10 +93,10 @@
       "spi_mhz": "10",
       "manifest": "inverted/manifest.json",
       "merged_bin": "inverted/firmware-merged.bin",
-      "merged_size_bytes": 484832,
-      "merged_sha256": "83604de48ed1ffd20e0e9c3d131f275381eb09fc670eab805ca7bd99c5f2ea32",
-      "firmware_size_bytes": 419296,
-      "firmware_sha256": "2969317ef917e10acc04207a7b7de708404ca16d7e8234185f1a788109882a87",
+      "merged_size_bytes": 473440,
+      "merged_sha256": "b162f703fe4da1a0a142092aaecb51284090d81899bf4147c355b184f0e361ad",
+      "firmware_size_bytes": 407904,
+      "firmware_sha256": "d483dc040b56f1e83cbfd967f10c44eb235da159e9420bf28801b55c291c7dce",
       "offsets": {
         "bootloader.bin": "0x0",
         "partitions.bin": "0x8000",
@@ -117,12 +117,12 @@
           "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
         },
         "firmware.bin": {
-          "size_bytes": 419296,
-          "sha256": "2969317ef917e10acc04207a7b7de708404ca16d7e8234185f1a788109882a87"
+          "size_bytes": 407904,
+          "sha256": "d483dc040b56f1e83cbfd967f10c44eb235da159e9420bf28801b55c291c7dce"
         },
         "firmware-merged.bin": {
-          "size_bytes": 484832,
-          "sha256": "83604de48ed1ffd20e0e9c3d131f275381eb09fc670eab805ca7bd99c5f2ea32"
+          "size_bytes": 473440,
+          "sha256": "b162f703fe4da1a0a142092aaecb51284090d81899bf4147c355b184f0e361ad"
         }
       }
     },
@@ -133,10 +133,10 @@
       "spi_mhz": "10",
       "manifest": "st7789/manifest.json",
       "merged_bin": "st7789/firmware-merged.bin",
-      "merged_size_bytes": 485728,
-      "merged_sha256": "8079c864ebbb802500480ca84225d5b18c6694c6d99fc524c2bbdc308f5c6385",
-      "firmware_size_bytes": 420192,
-      "firmware_sha256": "5584fac7d2b50dd0c17e12866b4d9fd1423fe7c94759a994c805ce1546b48c99",
+      "merged_size_bytes": 474320,
+      "merged_sha256": "81ea0414ae869b855031b87a495eca96eb903968ab20ea03928df59b633b72d9",
+      "firmware_size_bytes": 408784,
+      "firmware_sha256": "63d4c14691e0b5d332b0035e399f7442138deb88b7b06bd4a04bccd468741709",
       "offsets": {
         "bootloader.bin": "0x0",
         "partitions.bin": "0x8000",
@@ -157,12 +157,12 @@
           "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
         },
         "firmware.bin": {
-          "size_bytes": 420192,
-          "sha256": "5584fac7d2b50dd0c17e12866b4d9fd1423fe7c94759a994c805ce1546b48c99"
+          "size_bytes": 408784,
+          "sha256": "63d4c14691e0b5d332b0035e399f7442138deb88b7b06bd4a04bccd468741709"
         },
         "firmware-merged.bin": {
-          "size_bytes": 485728,
-          "sha256": "8079c864ebbb802500480ca84225d5b18c6694c6d99fc524c2bbdc308f5c6385"
+          "size_bytes": 474320,
+          "sha256": "81ea0414ae869b855031b87a495eca96eb903968ab20ea03928df59b633b72d9"
         }
       }
     },
@@ -173,10 +173,10 @@
       "spi_mhz": "10",
       "manifest": "full-diagnostic/manifest.json",
       "merged_bin": "full-diagnostic/firmware-merged.bin",
-      "merged_size_bytes": 485200,
-      "merged_sha256": "93675ac960db11ce88c71e00520aca8bc4b540c57dc7832b9b05f9668b829a6f",
-      "firmware_size_bytes": 419664,
-      "firmware_sha256": "22a97da2d2f28afc1dd847286c661c05af7d1fe2202005085230e24fe1734dd4",
+      "merged_size_bytes": 473824,
+      "merged_sha256": "a8a224cccf4f0df999c951d14b3d6e757f3e13c8bd8508891dc21820b3635b6c",
+      "firmware_size_bytes": 408288,
+      "firmware_sha256": "d103465b96377a9f3a4df8b8f891c86e19294d8fd9e16d8f89060363a3e6f6b9",
       "offsets": {
         "bootloader.bin": "0x0",
         "partitions.bin": "0x8000",
@@ -197,12 +197,12 @@
           "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
         },
         "firmware.bin": {
-          "size_bytes": 419664,
-          "sha256": "22a97da2d2f28afc1dd847286c661c05af7d1fe2202005085230e24fe1734dd4"
+          "size_bytes": 408288,
+          "sha256": "d103465b96377a9f3a4df8b8f891c86e19294d8fd9e16d8f89060363a3e6f6b9"
         },
         "firmware-merged.bin": {
-          "size_bytes": 485200,
-          "sha256": "93675ac960db11ce88c71e00520aca8bc4b540c57dc7832b9b05f9668b829a6f"
+          "size_bytes": 473824,
+          "sha256": "a8a224cccf4f0df999c951d14b3d6e757f3e13c8bd8508891dc21820b3635b6c"
         }
       }
     }
