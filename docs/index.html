@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESP32-S3 TFT Diagnostic — WebFlash &amp; Serial Monitor</title>
+  <meta name="description" content="WebFlash oficial e ferramenta de diagnóstico para ESP32-S3 N16R8 + Display 2.4 TFT SPI 240x320 (ILI9341/ST7789/XPT2046)." />
+  <link rel="stylesheet" href="style.css" />
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="rgb-leds" aria-hidden="true">
+          <span class="led led-r"></span>
+          <span class="led led-g"></span>
+          <span class="led led-b"></span>
+        </div>
+        <h1>ESP32-S3 TFT Diagnostic</h1>
+        <span class="badge" id="versionBadge">v1.0.0</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#flasher">WebFlash</a>
+        <a href="#preview">Prévia Visual</a>
+        <a href="#serial">Monitor Serial</a>
+        <a href="#wiring">Pinagem</a>
+        <a href="#troubleshooting">Tela Branca</a>
+        <a class="btn btn-sm" href="https://github.com/duillio/ESP32-S3-N16R8-TFT-Tester" target="_blank" rel="noopener">GitHub &#8599;</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero & WebFlash Selector -->
+    <section id="flasher" class="hero">
+      <div class="card">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <span class="badge badge-green">ESP32-S3-WROOM-1 N16R8</span>
+          <span class="badge">2.4" TFT SPI 240×320 V1.2</span>
+          <span class="badge badge-amber">Chrome / Edge (Web Serial)</span>
+        </div>
+        <h2 class="hero-title">Diagnóstico Completo e <span>WebFlash</span> pelo Navegador</h2>
+        <p class="muted">
+          Grave o firmware de diagnóstico diretamente no seu <strong>ESP32-S3 N16R8 Dual USB-C</strong> sem instalar Arduino IDE ou PlatformIO.
+          Todos os 5 perfis preservam exatamente a pinagem já instalada (8 jumpers básicos, sem exigir MISO, Touch ou microSD).
+        </p>
+
+        <div class="spec-grid">
+          <div class="spec-item">
+            <small>Processador</small>
+            <strong>Xtensa LX7 Dual 240 MHz</strong>
+          </div>
+          <div class="spec-item">
+            <small>Memória Flash</small>
+            <strong>16 MB QIO @ 80 MHz</strong>
+          </div>
+          <div class="spec-item">
+            <small>Memória PSRAM</small>
+            <strong>8 MB Octal SPI (OPI)</strong>
+          </div>
+          <div class="spec-item">
+            <small>Display Alvo</small>
+            <strong>2.4" 240×320 ILI9341 / ST7789</strong>
+          </div>
+          <div class="spec-item">
+            <small>Barramento SPI</small>
+            <strong>FSPI Explícito (10 MHz padrão)</strong>
+          </div>
+          <div class="spec-item">
+            <small>Nível Lógico</small>
+            <strong>3,3 V estrito (Não usar 5 V)</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 6px;">Selecionar Perfil de Firmware</h3>
+        <p class="muted" style="margin:0; font-size:0.84rem;">
+          Comece pelo <strong>ILI9341 Standard</strong>. Caso a tela permaneça branca, teste o <strong>Safe Mode (1 MHz)</strong> ou o <strong>ST7789 Experimental</strong>.
+        </p>
+
+        <div class="profile-list" id="profileList" role="radiogroup" aria-label="Perfis de Firmware">
+          <label class="profile-option active" data-profile="standard">
+            <input type="radio" name="profile" value="standard" checked />
+            <div class="profile-meta">
+              <strong>1. ILI9341 Standard <span class="badge badge-green">Recomendado</span></strong>
+              <span>10 MHz SPI • 9 testes automáticos + monitor serial interativo.</span>
+            </div>
+          </label>
+          <label class="profile-option" data-profile="safe-mode">
+            <input type="radio" name="profile" value="safe-mode" />
+            <div class="profile-meta">
+              <strong>2. ILI9341 Safe Mode (1 MHz)</strong>
+              <span>Clock conservador e reset estendido para recuperar tela branca.</span>
+            </div>
+          </label>
+          <label class="profile-option" data-profile="inverted">
+            <input type="radio" name="profile" value="inverted" />
+            <div class="profile-meta">
+              <strong>3. ILI9341 Inverted Colors</strong>
+              <span>10 MHz SPI com inversão de cores ativada por padrão.</span>
+            </div>
+          </label>
+          <label class="profile-option" data-profile="st7789">
+            <input type="radio" name="profile" value="st7789" />
+            <div class="profile-meta">
+              <strong>4. ST7789 Experimental</strong>
+              <span>Driver alternativo (240×320) preservando exatamente a mesma pinagem.</span>
+            </div>
+          </label>
+          <label class="profile-option" data-profile="full-diagnostic">
+            <input type="radio" name="profile" value="full-diagnostic" />
+            <div class="profile-meta">
+              <strong>5. Full Diagnostic (TFT + Touch + microSD)</strong>
+              <span>ILI9341 10 MHz + sondagem automática de XPT2046 e microSD.</span>
+            </div>
+          </label>
+        </div>
+
+        <div class="flash-actions">
+          <esp-web-install-button id="installBtn" manifest="firmware/standard/manifest.json">
+            <button slot="activate" class="btn btn-primary">&#9889; Instalar Firmware no ESP32-S3</button>
+            <span slot="unsupported" class="notice">
+              Seu navegador não suporta Web Serial. Abra esta página no <strong>Google Chrome</strong> ou <strong>Microsoft Edge</strong> (Windows 11) via HTTPS.
+            </span>
+            <span slot="not-allowed" class="notice">
+              Web Serial exige conexão segura (<strong>HTTPS</strong> ou <code>localhost</code>).
+            </span>
+          </esp-web-install-button>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a id="downloadMergedBtn" class="btn btn-sm" href="firmware/standard/firmware-merged.bin" download>&#8681; Baixar firmware-merged.bin</a>
+            <a id="viewManifestBtn" class="btn btn-sm" href="firmware/standard/manifest.json" target="_blank">Ver manifest.json</a>
+          </div>
+        </div>
+
+        <div class="checksum-box" id="checksumBox">
+          Carregando metadados e SHA-256 do perfil selecionado...
+        </div>
+
+        <div class="notice">
+          <strong>Proteção da Flash:</strong> Esta WebFlash <strong>não apaga a memória Flash inteira</strong> por padrão.
+          Se desejar preservar o firmware de fábrica do seu ESP32-S3 antes da gravação, faça backup via <code>esptool read-flash</code>.
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Test Screen Preview & Integrated Web Serial Monitor -->
+    <section id="preview" class="grid-2">
+      <div class="card">
+        <h3 class="section-title">Prévia Visual das Telas de Teste (320×240)</h3>
+        <div class="preview-tabs">
+          <button class="btn btn-sm tab-btn active" data-screen="dashboard">Dashboard</button>
+          <button class="btn btn-sm tab-btn" data-screen="bars">Barras RGB</button>
+          <button class="btn btn-sm tab-btn" data-screen="solid">Cores Sólidas</button>
+          <button class="btn btn-sm tab-btn" data-screen="shapes">Geometria</button>
+          <button class="btn btn-sm tab-btn" data-screen="deadpixel">Pixels</button>
+        </div>
+        <div class="tft-bezel">
+          <canvas id="tftPreviewCanvas" width="320" height="240"></canvas>
+          <small class="muted" id="previewCaption">Teste 09: Dashboard tecnológico com telemetria real em tempo de execução</small>
+        </div>
+      </div>
+
+      <div id="serial" class="card">
+        <h3 class="section-title">Monitor Serial Integrado (Web Serial • 115200 bps)</h3>
+        <div class="serial-toolbar">
+          <button id="serialConnectBtn" class="btn btn-sm">Conectar Porta COM</button>
+          <button id="serialDisconnectBtn" class="btn btn-sm" disabled>Desconectar</button>
+          <button id="serialClearBtn" class="btn btn-sm">Limpar</button>
+          <span class="badge" id="serialStatusBadge">Desconectado</span>
+        </div>
+
+        <div class="serial-quick-cmds">
+          <button class="btn btn-sm quick-cmd" data-cmd="info">info</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="pins">pins</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="driver">driver</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="rgb">rgb</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="bars">bars</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="spi 1">spi 1</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="spi 10">spi 10</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="invert">invert</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="bgr">bgr</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="altinit">altinit</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="reset">reset</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="test">test</button>
+        </div>
+
+        <div class="serial-output" id="serialOutput">[INFO] Conecte o ESP32-S3 via USB-C e clique em "Conectar Porta COM" para visualizar logs e enviar comandos em tempo real.
+</div>
+
+        <div class="serial-input-row">
+          <input id="serialInput" type="text" placeholder="Digite um comando (ex: help, spi 4, touch, sd)..." disabled />
+          <button id="serialSendBtn" class="btn btn-sm" disabled>Enviar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Wiring Diagram & GPIO Table -->
+    <section id="wiring" class="card">
+      <h3 class="section-title">Diagrama de Ligação e Tabela de GPIOs (Pinagem Obrigatória)</h3>
+      <img src="wiring.svg" alt="Diagrama de ligação ESP32-S3 N16R8 para Display 2.4 TFT SPI" class="wiring-img" />
+
+      <div class="grid-2" style="margin-top:20px;">
+        <div class="table-wrap">
+          <h4 style="margin:0 0 8px;">Display TFT — Conexão Principal</h4>
+          <table>
+            <thead>
+              <tr><th>Display</th><th>ESP32-S3</th><th>Cor</th><th>Observação</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>VCC</code></td><td><code>3V3</code></td><td><span class="wire-dot" style="background:#ef4444"></span>Vermelho</td><td>Alimentação 3,3 V</td></tr>
+              <tr><td><code>GND</code></td><td><code>GND</code></td><td><span class="wire-dot" style="background:#64748b"></span>Preto</td><td>Terra comum</td></tr>
+              <tr><td><code>CS</code></td><td><code>GPIO10</code></td><td><span class="wire-dot" style="background:#eab308"></span>Amarelo</td><td>Chip Select TFT</td></tr>
+              <tr><td><code>RESET</code></td><td><code>GPIO14</code></td><td><span class="wire-dot" style="background:#a855f7"></span>Roxo</td><td>Reset físico</td></tr>
+              <tr><td><code>DC</code></td><td><code>GPIO9</code></td><td><span class="wire-dot" style="background:#f97316"></span>Laranja</td><td>Data / Command</td></tr>
+              <tr><td><code>SDI(MOSI)</code></td><td><code>GPIO11</code></td><td><span class="wire-dot" style="background:#22c55e"></span>Verde</td><td>Dados SPI</td></tr>
+              <tr><td><code>SCK</code></td><td><code>GPIO12</code></td><td><span class="wire-dot" style="background:#3b82f6"></span>Azul</td><td>Clock SPI</td></tr>
+              <tr><td><code>LED</code></td><td><code>3V3</code></td><td><span class="wire-dot" style="background:#ef4444"></span>Vermelho</td><td>Backlight</td></tr>
+              <tr><td><code>SDO(MISO)</code></td><td><code>GPIO13</code></td><td><span class="wire-dot" style="background:#06b6d4"></span>Turquesa</td><td>Opcional (leitura ID)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrap">
+          <h4 style="margin:0 0 8px;">Periféricos Opcionais (Mesmo Barramento SPI)</h4>
+          <table>
+            <thead>
+              <tr><th>Módulo</th><th>Pino</th><th>ESP32-S3</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Touch XPT2046</td><td><code>T_CLK / T_DIN / T_DO</code></td><td><code>GPIO12 / 11 / 13</code></td></tr>
+              <tr><td>Touch XPT2046</td><td><code>T_CS / T_IRQ</code></td><td><code>GPIO16 / GPIO17</code></td></tr>
+              <tr><td>microSD</td><td><code>SD_SCK / MOSI / MISO</code></td><td><code>GPIO12 / 11 / 13</code></td></tr>
+              <tr><td>microSD</td><td><code>SD_CS</code></td><td><code>GPIO18</code></td></tr>
+            </tbody>
+          </table>
+          <div class="notice" style="margin-top:14px;">
+            <strong>GPIOs Preservados no ESP32-S3 N16R8:</strong><br />
+            <code>GPIO35–37</code> (PSRAM OPI) • <code>GPIO0, 3, 45, 46</code> (Boot) • <code>GPIO19–20</code> (USB nativo) • <code>GPIO43–44</code> (UART0).
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOOT Recovery & White Screen Troubleshooting -->
+    <section id="troubleshooting" class="grid-2">
+      <div class="card">
+        <h3 class="section-title">Recuperação pelo Botão BOOT</h3>
+        <ol class="steps-list">
+          <li>Conecte o ESP32-S3 ao PC usando a porta <strong>USB-UART</strong> (se nenhuma porta COM aparecer, teste a outra porta USB-C e verifique se o cabo transmite dados).</li>
+          <li><strong>Pressione e segure</strong> o botão <code>BOOT</code> (GPIO0).</li>
+          <li>Sem soltar <code>BOOT</code>, dê um toque rápido no botão <code>EN/RST</code>.</li>
+          <li><strong>Solte</strong> o botão <code>BOOT</code> — o chip está em modo Download.</li>
+          <li>Clique em <strong>Instalar Firmware</strong> acima e selecione a porta COM.</li>
+          <li>Ao concluir, pressione <code>EN/RST</code> para iniciar os testes.</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h3 class="section-title">Guia Rápido — Solução para Tela Branca</h3>
+        <ol class="steps-list">
+          <li><strong>Teste 1 MHz:</strong> grave o perfil <code>ILI9341 Safe Mode</code> para descartar ruído nos jumpers.</li>
+          <li><strong>Confira <code>DC (GPIO9)</code> e <code>RESET (GPIO14)</code>:</strong> se <code>DC</code> estiver solto ou trocado, o display permanece branco mesmo com backlight aceso.</li>
+          <li><strong>Use o Monitor Serial:</strong> execute <code>driver</code>, <code>spi 1</code> e <code>altinit</code>. Leituras <code>0x00</code>/<code>0xFF</code> em MISO são inconclusivas se o pino SDO não estiver ligado.</li>
+          <li><strong>Jumper <code>J1</code> no verso do display:</strong> verifique se o módulo usa regulador LDO em 3,3 V. <strong>Não aplique 5 V</strong> sem confirmar o regulador e o estado aberto de <code>J1</code>.</li>
+          <li><strong>Driver alternativo:</strong> caso continue branca, teste o perfil <code>ST7789 Experimental</code> sem alterar nenhum jumper.</li>
+        </ol>
+        <p style="margin-top:12px;">
+          <a href="https://github.com/duillio/ESP32-S3-N16R8-TFT-Tester/blob/main/docs/troubleshooting.md" target="_blank" rel="noopener">Abrir guia técnico completo de troubleshooting &#8599;</a>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <span>ESP32-S3 N16R8 TFT Diagnostic &amp; WebFlash • Licença MIT</span>
+    <span><a href="https://github.com/duillio/ESP32-S3-N16R8-TFT-Tester" target="_blank" rel="noopener">github.com/duillio/ESP32-S3-N16R8-TFT-Tester</a></span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

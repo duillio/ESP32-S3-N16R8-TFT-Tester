@@ -1,0 +1,30 @@
+# PlatformIO
+.pio/
+.vscode/
+.clangd/
+
+# Build artifacts outside docs/firmware
+build/
+dist/
+*.elf
+*.map
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*.bak
+
+# Secrets & local configs
+.env
+.env.*
+*.pem
+*.key
+secrets.json
