@@ -93,6 +93,28 @@ Todos os perfis preservam exatamente esta pinagem, evitando pinos reservados à 
 | `inverted` | `ILI9341` | 10 MHz | Painéis com cores invertidas (branco↔preto) |
 | `st7789` | `ST7789` | 10 MHz | Perfil experimental caso o chip não seja ILI9341 |
 | `full-diagnostic` | `ILI9341` | 10 MHz | Diagnóstico completo com sondagem de Touch e microSD |
+| `ov5640-diagnostic` | `OV5640` | N/A | **Novo** — Validação da câmera FPC via SCCB/PID + PSRAM (sem TFT) |
+| `ov5640-tft-live` | `OV5640 + ILI9341` | 40 MHz | **Novo** — Câmera ao vivo no TFT 2,4" (320×240, HUD/FPS, GPIOs livres) |
+| `ov5640-wifi` | `OV5640 + Wi-Fi` | N/A | **Novo** — Servidor MJPEG local (`192.168.4.1`) + fotos `.JPG` |
+
+### Conector FPC da Câmera OV5640 e Resolução de Conflitos de GPIO
+
+Na placa **ESP32-S3-CAM N16R8 Dual USB-C**, o conector FPC interno da câmera usa os pinos `GPIO4–13` e `GPIO15–18` (`XCLK=15, PCLK=13, VSYNC=6, HREF=7, SIOD=4, SIOC=5, Y2..Y9=11,9,8,10,12,18,17,16`). Isso conflita com `GPIO9–13` da pinagem original somente-TFT.
+
+Para operar **câmera + display simultaneamente** no perfil **`ov5640-tft-live`**, mova apenas **4 jumpers** (mantendo `VCC`, `GND`, `LED` e `RESET=GPIO14`):
+
+| Display TFT | Somente TFT (Perfis 1–5) | OV5640 + TFT Live View (Perfil 7) | Posição na Placa |
+|---|---|---|---|
+| `VCC / LED` | `3V3` | `3V3` *(manter)* | Esq. Pos 01 |
+| `GND` | `GND` | `GND` *(manter)* | Dir. Pos 20 |
+| `RESET` | `GPIO14` | `GPIO14` *(manter)* | Esq. Pos 19 |
+| `CS` | `GPIO10` (conflito `Y5`) | **`GPIO21`** | Dir. Pos 17 |
+| `DC` | `GPIO9` (conflito `Y3`) | **`GPIO47`** | Dir. Pos 16 |
+| `SDI(MOSI)` | `GPIO11` (conflito `Y2`) | **`GPIO41`** | Dir. Pos 06 |
+| `SCK` | `GPIO12` (conflito `Y6`) | **`GPIO42`** | Dir. Pos 05 |
+| `SDO(MISO)` | `GPIO13` (conflito `PCLK`) | **Desconectar** (ou `GPIO1`) | Dir. Pos 03 |
+
+> **Atenção:** Nos perfis `ov5640-diagnostic` e `ov5640-wifi`, desconecte quaisquer jumpers ligados em `GPIO9–13` para não interferir no barramento DVP da OV5640.
 
 ---
 

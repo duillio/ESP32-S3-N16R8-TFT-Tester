@@ -41,6 +41,24 @@ PROFILES: Dict[str, Dict[str, str]] = {
         "driver": "ILI9341",
         "spi_mhz": "10",
     },
+    "ov5640-diagnostic": {
+        "name": "ESP32-S3 Camera — OV5640 Camera Diagnostic (FPC Only)",
+        "short_name": "OV5640 Camera Diagnostic",
+        "driver": "OV5640 (SCCB/DVP)",
+        "spi_mhz": "N/A (No TFT)",
+    },
+    "ov5640-tft-live": {
+        "name": "ESP32-S3 Camera — OV5640 TFT Live View (Conflict-Free GPIOs)",
+        "short_name": "OV5640 TFT Live View",
+        "driver": "OV5640 + ILI9341",
+        "spi_mhz": "40",
+    },
+    "ov5640-wifi": {
+        "name": "ESP32-S3 Camera — OV5640 Wi-Fi MJPEG Stream Server",
+        "short_name": "OV5640 Wi-Fi Camera",
+        "driver": "OV5640 + Wi-Fi AP/STA",
+        "spi_mhz": "N/A (No TFT)",
+    },
 }
 
 

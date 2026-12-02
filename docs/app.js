@@ -1,10 +1,77 @@
 (() => {
-  const PROFILES = {
-    standard: { label: "ILI9341 Standard (10 MHz)" },
-    "safe-mode": { label: "ILI9341 Safe Mode (1 MHz)" },
-    inverted: { label: "ILI9341 Inverted Colors" },
-    st7789: { label: "ST7789 Experimental" },
-    "full-diagnostic": { label: "Full Diagnostic (TFT + Touch + microSD)" }
+  const PROFILE_DETAILS = {
+    standard: {
+      title: "1. ILI9341 Standard (10 MHz)",
+      category: "PERFIL TFT-ONLY (PINAGEM ORIGINAL)",
+      desc: "Suíte completa de 9 testes automáticos para validar o display 2.4\" TFT SPI sem alterar os jumpers originais.",
+      pins: "CS=10 • DC=9 • RST=14 • MOSI=11 • SCK=12 • MISO=13 (opc.)",
+      reqs: "ESP32-S3 N16R8 + Display 2.4\" TFT SPI 240×320 (apenas 8 jumpers básicos).",
+      install: "Selecione a porta COM, instale e pressione EN/RST.",
+      warning: "Não inicializa a câmera FPC (os GPIOs 9–13 são usados pelo display neste perfil)."
+    },
+    "safe-mode": {
+      title: "2. ILI9341 Safe Mode (1 MHz)",
+      category: "PERFIL TFT-ONLY • RECUPERAÇÃO",
+      desc: "Clock SPI reduzido para 1 MHz com reset estendido para diagnosticar tela branca ou ruído em protoboard.",
+      pins: "CS=10 • DC=9 • RST=14 • MOSI=11 • SCK=12 • MISO=13 (opc.)",
+      reqs: "ESP32-S3 N16R8 + Display 2.4\" TFT SPI.",
+      install: "Ideal se a tela ficar branca ou com chuvisco a 10 MHz.",
+      warning: "Modo somente TFT — não inicializa a câmera FPC."
+    },
+    inverted: {
+      title: "3. ILI9341 Inverted Colors",
+      category: "PERFIL TFT-ONLY • CORES INVERTIDAS",
+      desc: "Mesma suíte do perfil Standard com inversão de cores ativada por padrão.",
+      pins: "CS=10 • DC=9 • RST=14 • MOSI=11 • SCK=12 • MISO=13 (opc.)",
+      reqs: "ESP32-S3 N16R8 + Display 2.4\" TFT SPI com painel invertido.",
+      install: "Use se o branco aparecer preto no perfil Standard.",
+      warning: "Modo somente TFT — não inicializa a câmera FPC."
+    },
+    st7789: {
+      title: "4. ST7789 Experimental",
+      category: "PERFIL TFT-ONLY • DRIVER ALTERNATIVO",
+      desc: "Driver alternativo ST7789 (240×320) mantendo exatamente a mesma pinagem original.",
+      pins: "CS=10 • DC=9 • RST=14 • MOSI=11 • SCK=12 • MISO=13 (opc.)",
+      reqs: "ESP32-S3 N16R8 + Display 2.4\" TFT SPI com chip ST7789.",
+      install: "Teste se o controlador não responder ao driver ILI9341.",
+      warning: "Modo somente TFT — não inicializa a câmera FPC."
+    },
+    "full-diagnostic": {
+      title: "5. Full Diagnostic (TFT + Touch + microSD)",
+      category: "PERFIL TFT-ONLY • COMPLETO",
+      desc: "Testa display ILI9341 + sondagem automática opcional de touchscreen XPT2046 e leitor microSD.",
+      pins: "TFT: 9–14 • Touch: T_CS=16, T_IRQ=17 • SD: SD_CS=18",
+      reqs: "ESP32-S3 N16R8 + Display 2.4\" + Touch/microSD opcionais.",
+      install: "Use comandos 'touch' e 'sd' no Monitor Serial.",
+      warning: "Os pinos 16–18 também são compartilhados com a câmera FPC; não usar simultaneamente com OV5640."
+    },
+    "ov5640-diagnostic": {
+      title: "6. OV5640 Camera Diagnostic (FPC Only)",
+      category: "NOVO • DIAGNÓSTICO DE CÂMERA",
+      desc: "Detecta a câmera OV5640 via SCCB (GPIO4/5), confirma o PID 0x5640, captura frames QVGA na PSRAM e valida integridade no Monitor Serial.",
+      pins: "FPC Interno: XCLK=15, PCLK=13, VSYNC=6, HREF=7, SDA=4, SCL=5, D0–D7=11,9,8,10,12,18,17,16 (TFT NÃO inicializado).",
+      reqs: "ESP32-S3-CAM N16R8 (8 MB OPI PSRAM) + Câmera OV5640 no cabo flat FPC.",
+      install: "Instale, pressione EN/RST e abra o Monitor Serial (115200 bps) para ver o PID e os frames capturados.",
+      warning: "CONFLITO DE GPIO: desconecte quaisquer jumpers do display TFT ligados nos pinos GPIO9–13 antes de rodar este teste!"
+    },
+    "ov5640-tft-live": {
+      title: "7. OV5640 TFT Live View (Câmera Digital ao Vivo)",
+      category: "NOVO • CÂMERA + TFT SEM CONFLITOS",
+      desc: "Captura imagens reais da OV5640 (320×240 RGB565 na PSRAM) e exibe em tempo real no display TFT 2.4\" a 40 MHz SPI, com tela de boot, HUD LIVE/FPS ocultável e controles via Serial.",
+      pins: "FPC Interno (câmera) + TFT livre de conflitos: CS=GPIO21 • DC=GPIO47 • RST=GPIO14 (mantido!) • MOSI=GPIO41 • SCK=GPIO42 • MISO=desconectado ou GPIO1.",
+      reqs: "ESP32-S3-CAM N16R8 + OV5640 no FPC + Display TFT 2.4\" ILI9341 nos 4 pinos realocados.",
+      install: "Mova apenas os 4 jumpers (CS→21, DC→47, MOSI→41, SCK→42), instale e reinicie. Inicia automaticamente sem Wi-Fi!",
+      warning: "OBRIGATÓRIO: mova CS, DC, MOSI e SCK para GPIO21/47/41/42 e desconecte MISO do GPIO13 para evitar conflito com o barramento DVP da câmera."
+    },
+    "ov5640-wifi": {
+      title: "8. OV5640 Wi-Fi Camera (MJPEG + Fotos)",
+      category: "NOVO • SERVIDOR WEB LOCAL",
+      desc: "Cria a rede Wi-Fi 'ESP32-S3-OV5640-CAM' (senha 12345678) com servidor web em http://192.168.4.1/ para streaming MJPEG ao vivo, captura de fotos .JPG e ajustes de resolução/qualidade.",
+      pins: "FPC Interno da câmera (Display TFT NÃO é necessário).",
+      reqs: "ESP32-S3-CAM N16R8 (8 MB PSRAM) + OV5640 no cabo flat FPC.",
+      install: "Instale, conecte seu PC/celular no Wi-Fi 'ESP32-S3-OV5640-CAM' e abra http://192.168.4.1/ (ou use 'wifi SSID SENHA' no Serial).",
+      warning: "CONFLITO DE GPIO: desconecte os jumpers do TFT nos pinos GPIO9–13 para garantir sinal limpo na OV5640."
+    }
   };
 
   let versionMeta = null;
@@ -15,6 +82,12 @@
   const viewManifestBtn = document.getElementById("viewManifestBtn");
   const checksumBox = document.getElementById("checksumBox");
   const versionBadge = document.getElementById("versionBadge");
+
+  const detailCategory = document.getElementById("detailCategory");
+  const detailTitle = document.getElementById("detailTitle");
+  const detailDesc = document.getElementById("detailDesc");
+  const detailMeta = document.getElementById("detailMeta");
+  const detailWarning = document.getElementById("detailWarning");
 
   function updateProfileUI(profileId) {
     currentProfile = profileId;
@@ -28,6 +101,18 @@
     if (installBtn) installBtn.setAttribute("manifest", manifestPath);
     if (downloadMergedBtn) downloadMergedBtn.setAttribute("href", mergedPath);
     if (viewManifestBtn) viewManifestBtn.setAttribute("href", manifestPath);
+
+    const info = PROFILE_DETAILS[profileId];
+    if (info) {
+      detailCategory.textContent = info.category;
+      detailTitle.textContent = info.title;
+      detailDesc.textContent = info.desc;
+      detailMeta.innerHTML =
+        `<div><strong>Pinagem:</strong> <code>${info.pins}</code></div>` +
+        `<div><strong>Requisitos:</strong> ${info.reqs}</div>` +
+        `<div><strong>Instalação:</strong> ${info.install}</div>`;
+      detailWarning.innerHTML = `<strong>Aviso de Hardware:</strong> ${info.warning}`;
+    }
 
     if (versionMeta && versionMeta.profiles && versionMeta.profiles[profileId]) {
       const p = versionMeta.profiles[profileId];
@@ -66,7 +151,47 @@
     if (!ctx) return;
     ctx.clearRect(0, 0, 320, 240);
 
-    if (screen === "dashboard") {
+    if (screen === "camera") {
+      // Simulated viewfinder scene
+      const grad = ctx.createLinearGradient(0, 18, 0, 240);
+      grad.addColorStop(0, "#1e3a5f");
+      grad.addColorStop(0.55, "#334155");
+      grad.addColorStop(1, "#0f172a");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 320, 240);
+
+      // Stylized camera subject silhouette
+      ctx.fillStyle = "#475569";
+      ctx.beginPath(); ctx.arc(160, 130, 56, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath(); ctx.arc(160, 130, 36, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath(); ctx.arc(148, 118, 8, 0, Math.PI * 2); ctx.fill();
+
+      // Top LIVE HUD strip
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, 320, 18);
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath(); ctx.arc(9, 9, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 9px monospace";
+      ctx.fillText("LIVE", 18, 12);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillText("OV5640 (5MP)", 54, 12);
+      ctx.fillStyle = "#22c55e";
+      ctx.fillText("320x240 15.2 FPS", 182, 12);
+      ctx.fillStyle = "#22c55e";
+      ctx.fillRect(306, 5, 8, 8);
+
+      // Optional center crosshair
+      ctx.strokeStyle = "#38bdf8";
+      ctx.beginPath(); ctx.moveTo(146, 120); ctx.lineTo(174, 120); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(160, 106); ctx.lineTo(160, 134); ctx.stroke();
+      ctx.strokeStyle = "#facc15";
+      ctx.beginPath(); ctx.arc(160, 120, 10, 0, Math.PI * 2); ctx.stroke();
+
+      caption.textContent = "Perfil 7: Visualização ao vivo da câmera OV5640 em tela cheia com HUD discreto (ocultável via 'hud')";
+    } else if (screen === "dashboard") {
       ctx.fillStyle = "#080c14";
       ctx.fillRect(0, 0, 320, 240);
       ctx.fillStyle = "#111b2e";
@@ -74,7 +199,7 @@
       ctx.fillStyle = "#38bdf8";
       ctx.fillRect(0, 27, 320, 1);
       ctx.font = "bold 10px monospace";
-      ctx.fillText("ESP32-S3 TFT DIAGNOSTIC v1.0.0", 12, 17);
+      ctx.fillText("ESP32-S3 TFT DIAGNOSTIC v2.0.0", 12, 17);
       ctx.fillStyle = "#22d3ee";
       ctx.fillText("ILI9341", 262, 17);
 
@@ -106,21 +231,6 @@
         ctx.font = "bold 10px monospace";
         ctx.fillText(v, x + 10, y + 27);
       });
-
-      ctx.fillStyle = "#111b2e";
-      ctx.fillRect(8, 191, 304, 24);
-      ctx.fillStyle = "#22c55e";
-      ctx.font = "9px monospace";
-      ctx.fillText("SPI:SENT", 14, 206);
-      ctx.fillStyle = "#f59e0b";
-      ctx.fillText("MISO:N/C", 82, 206);
-      ctx.fillStyle = "#38bdf8";
-      ctx.fillText("VISUAL:USER CHECK", 158, 206);
-
-      ctx.strokeStyle = "#293954";
-      ctx.strokeRect(8, 221, 304, 12);
-      ctx.fillStyle = "#38bdf8";
-      ctx.fillRect(10, 223, 210, 8);
       caption.textContent = "Teste 09: Dashboard tecnológico com telemetria real em tempo de execução";
     } else if (screen === "bars") {
       const bars = ["#ffffff", "#facc15", "#22d3ee", "#22c55e", "#e879f9", "#ef4444", "#2563eb", "#000000"];
@@ -170,22 +280,6 @@
         ctx.fillStyle = `rgb(0,0,${v})`; ctx.fillRect(12 + i, 206, 1, 16);
       }
       caption.textContent = "Teste 05: Formas geométricas, grade de pixels e gradientes RGB";
-    } else if (screen === "deadpixel") {
-      const cell = 16;
-      for (let y = 0; y < 240; y += cell) {
-        for (let x = 0; x < 320; x += cell) {
-          ctx.fillStyle = ((x / cell + y / cell) % 2 === 0) ? "#ffffff" : "#000000";
-          ctx.fillRect(x, y, cell, cell);
-        }
-      }
-      ctx.fillStyle = "#080c14";
-      ctx.fillRect(28, 104, 264, 30);
-      ctx.strokeStyle = "#38bdf8";
-      ctx.strokeRect(28, 104, 264, 30);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 11px monospace";
-      ctx.fillText("CHECKERBOARD: Visual Inspection Only", 40, 123);
-      caption.textContent = "Teste 07: Padrões de inspeção visual para dead pixels, stuck pixels e linhas";
     }
   }
 
@@ -300,6 +394,6 @@
     btn.addEventListener("click", () => sendSerialCommand(btn.dataset.cmd));
   });
 
-  drawPreview("dashboard");
+  drawPreview("camera");
   loadVersionMetadata();
 })();

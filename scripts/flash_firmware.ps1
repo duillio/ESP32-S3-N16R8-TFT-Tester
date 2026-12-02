@@ -18,7 +18,7 @@ param(
     [ValidateSet("menu", "diagnose", "chip-info", "flash")]
     [string]$Action = "menu",
 
-    [ValidateSet("standard", "safe-mode", "inverted", "st7789", "full-diagnostic")]
+    [ValidateSet("standard", "safe-mode", "inverted", "st7789", "full-diagnostic", "ov5640-diagnostic", "ov5640-tft-live", "ov5640-wifi")]
     [string]$Profile = "",
 
     [string]$Port = "",
@@ -212,11 +212,14 @@ function Invoke-ChipAndFlashInfo($Esp, $SelectedPort) {
 
 function Invoke-FlashProfile($Esp, $SelectedPort, $SelectedProfile) {
     $profiles = @(
-        @{ Id = "standard";        Label = "ILI9341 Standard (10 MHz — Recomendado)" },
-        @{ Id = "safe-mode";       Label = "ILI9341 Safe Mode (1 MHz — Recuperação tela branca)" },
-        @{ Id = "inverted";        Label = "ILI9341 Inverted Colors (Inversão de cores ativada)" },
-        @{ Id = "st7789";          Label = "ST7789 Experimental (Controlador alternativo)" },
-        @{ Id = "full-diagnostic"; Label = "Full Diagnostic (Display + Touch + microSD)" }
+        @{ Id = "standard";          Label = "ILI9341 Standard (10 MHz — TFT somente)" },
+        @{ Id = "safe-mode";         Label = "ILI9341 Safe Mode (1 MHz — Recuperação tela branca)" },
+        @{ Id = "inverted";          Label = "ILI9341 Inverted Colors (Inversão de cores ativada)" },
+        @{ Id = "st7789";            Label = "ST7789 Experimental (Controlador alternativo)" },
+        @{ Id = "full-diagnostic";   Label = "Full Diagnostic (Display + Touch + microSD)" },
+        @{ Id = "ov5640-diagnostic"; Label = "OV5640 Camera Diagnostic (FPC somente, sem TFT)" },
+        @{ Id = "ov5640-tft-live";   Label = "OV5640 TFT Live View (Câmera + TFT nos GPIOs livres 21/47/41/42)" },
+        @{ Id = "ov5640-wifi";       Label = "OV5640 Wi-Fi Camera (Servidor MJPEG 192.168.4.1, sem TFT)" }
     )
 
     if (-not $SelectedProfile) {

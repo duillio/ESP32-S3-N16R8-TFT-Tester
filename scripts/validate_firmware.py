@@ -12,7 +12,16 @@ from typing import List
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FIRMWARE_ROOT = REPO_ROOT / "docs" / "firmware"
-REQUIRED_PROFILES = ["standard", "safe-mode", "inverted", "st7789", "full-diagnostic"]
+REQUIRED_PROFILES = [
+    "standard",
+    "safe-mode",
+    "inverted",
+    "st7789",
+    "full-diagnostic",
+    "ov5640-diagnostic",
+    "ov5640-tft-live",
+    "ov5640-wifi",
+]
 REQUIRED_BINS = [
     "bootloader.bin",
     "partitions.bin",
@@ -64,6 +73,45 @@ def check_gpio_config(errors: List[str]) -> None:
             errors.append(f"Duplicate GPIO {val} used by both {seen_pins[val]} and {macro}")
         seen_pins[val] = macro
     print("[OK] GPIO pinout validated (mandatory pins preserved, zero conflicts).")
+
+    # Also validate Camera FPC + Conflict-Free TFT pinout
+    cam_cfg = REPO_ROOT / "include" / "camera_config.h"
+    if not cam_cfg.exists():
+        errors.append("Missing include/camera_config.h")
+        return
+    ctext = cam_cfg.read_text(encoding="utf-8")
+    cam_macros = [
+        "CAM_PIN_XCLK", "CAM_PIN_SIOD", "CAM_PIN_SIOC",
+        "CAM_PIN_VSYNC", "CAM_PIN_HREF", "CAM_PIN_PCLK",
+        "CAM_PIN_Y2", "CAM_PIN_Y3", "CAM_PIN_Y4", "CAM_PIN_Y5",
+        "CAM_PIN_Y6", "CAM_PIN_Y7", "CAM_PIN_Y8", "CAM_PIN_Y9",
+    ]
+    cam_tft_macros = [
+        "CAM_TFT_CS", "CAM_TFT_DC", "CAM_TFT_RST",
+        "CAM_TFT_MOSI", "CAM_TFT_SCLK", "CAM_TFT_MISO",
+    ]
+    cam_pins = set()
+    for macro in cam_macros:
+        m = re.search(rf"#define\s+{macro}\s+(-?\d+)", ctext)
+        if not m:
+            errors.append(f"Missing macro {macro} in camera_config.h")
+        else:
+            cam_pins.add(int(m.group(1)))
+    tft_cam_pins = set()
+    for macro in cam_tft_macros:
+        m = re.search(rf"#define\s+{macro}\s+(\d+)", ctext)
+        if not m:
+            errors.append(f"Missing macro {macro} in camera_config.h")
+            continue
+        val = int(m.group(1))
+        if val in cam_pins:
+            errors.append(f"CONFLICT: {macro}=GPIO{val} overlaps internal FPC camera bus!")
+        if val in FORBIDDEN_GPIOS:
+            errors.append(f"CONFLICT: {macro}=GPIO{val} is reserved/forbidden on ESP32-S3 N16R8!")
+        if val in tft_cam_pins:
+            errors.append(f"DUPLICATE: {macro}=GPIO{val} duplicated in camera_config.h!")
+        tft_cam_pins.add(val)
+    print("[OK] Camera FPC & conflict-free TFT GPIO mapping validated (zero overlap).")
 
 
 def check_binaries_and_manifests(errors: List[str]) -> None:

@@ -1,6 +1,30 @@
 #include <Arduino.h>
 #include "hardware_config.h"
 #include "firmware_config.h"
+
+#if defined(FIRMWARE_MODE_CAMERA_DIAG) && FIRMWARE_MODE_CAMERA_DIAG
+void cameraDiagSetup();
+void cameraDiagLoop();
+
+void setup() { cameraDiagSetup(); }
+void loop()  { cameraDiagLoop();  }
+
+#elif defined(FIRMWARE_MODE_CAMERA_TFT) && FIRMWARE_MODE_CAMERA_TFT
+void cameraTftLiveSetup();
+void cameraTftLiveLoop();
+
+void setup() { cameraTftLiveSetup(); }
+void loop()  { cameraTftLiveLoop();  }
+
+#elif defined(FIRMWARE_MODE_CAMERA_WIFI) && FIRMWARE_MODE_CAMERA_WIFI
+void cameraWifiSetup();
+void cameraWifiLoop();
+
+void setup() { cameraWifiSetup(); }
+void loop()  { cameraWifiLoop();  }
+
+#else
+// Default mode: TFT Diagnostic Suite (original 5 profiles, pinout preserved)
 #include "hardware_diagnostics.h"
 #include "display_tests.h"
 #include "serial_commands.h"
@@ -39,41 +63,33 @@ void loop() {
     Serial.printf("\n[LOOP] === Starting Diagnostic Cycle #%lu ===\n",
                   (unsigned long)gDiagState.cycleCount);
 
-    // Test 02: Solid Colors
     runTest02SolidColors();
     if (!gDiagState.autoLoopEnabled) return;
 
-    // Test 03: Color Bars
     runTest03ColorBars();
     if (responsiveDelay(TEST_SCREEN_DWELL_MS) || !gDiagState.autoLoopEnabled) return;
 
-    // Test 04: Texts & System Specs
     runTest04TextInfo();
     if (responsiveDelay(TEST_SCREEN_DWELL_MS) || !gDiagState.autoLoopEnabled) return;
 
-    // Test 05: Geometric Shapes & Gradients
     runTest05GeometricShapes();
     if (responsiveDelay(TEST_SCREEN_DWELL_MS) || !gDiagState.autoLoopEnabled) return;
 
-    // Test 06: Rotation (0, 90, 180, 270)
     runTest06Rotation();
     if (!gDiagState.autoLoopEnabled) return;
 
-    // Test 07: Dead/Stuck Pixel Visual Inspection
     runTest07DeadPixels();
     if (!gDiagState.autoLoopEnabled) return;
 
-    // Test 08: Animation & Performance Benchmark
     runTest08AnimationBenchmark();
     if (!gDiagState.autoLoopEnabled) return;
 
-    // Test 09: Diagnostic Dashboard
     runTest09Dashboard();
     if (!gDiagState.autoLoopEnabled) return;
 
 #if ENABLE_FULL_DIAGNOSTIC
-    // Optional peripheral status check in Full Diagnostic profile
     runMicroSdDiagnostic(true);
     if (responsiveDelay(3000) || !gDiagState.autoLoopEnabled) return;
 #endif
 }
+#endif

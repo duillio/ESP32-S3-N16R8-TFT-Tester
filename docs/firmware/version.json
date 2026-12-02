@@ -1,10 +1,10 @@
 {
   "project": "ESP32-S3-N16R8-TFT-Tester",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "chip_family": "ESP32-S3",
   "flash_size": "16MB",
   "psram": "8MB OPI",
-  "generated_at_utc": "2026-12-02T15:35:50Z",
+  "generated_at_utc": "2026-12-02T18:15:28Z",
   "profiles": {
     "standard": {
       "id": "standard",
@@ -203,6 +203,126 @@
         "firmware-merged.bin": {
           "size_bytes": 473824,
           "sha256": "a8a224cccf4f0df999c951d14b3d6e757f3e13c8bd8508891dc21820b3635b6c"
+        }
+      }
+    },
+    "ov5640-diagnostic": {
+      "id": "ov5640-diagnostic",
+      "name": "OV5640 Camera Diagnostic",
+      "driver": "OV5640 (SCCB/DVP)",
+      "spi_mhz": "N/A (No TFT)",
+      "manifest": "ov5640-diagnostic/manifest.json",
+      "merged_bin": "ov5640-diagnostic/firmware-merged.bin",
+      "merged_size_bytes": 458544,
+      "merged_sha256": "f2d36a393cf10bb987fe9eba8277df248f1976935767914bc68c7f82cf75675e",
+      "firmware_size_bytes": 393008,
+      "firmware_sha256": "d7c448ad1092d03e33528c212ac82b900b3dc139f7153acebfcee8f3ce8a175b",
+      "offsets": {
+        "bootloader.bin": "0x0",
+        "partitions.bin": "0x8000",
+        "boot_app0.bin": "0xe000",
+        "firmware.bin": "0x10000"
+      },
+      "files": {
+        "bootloader.bin": {
+          "size_bytes": 20096,
+          "sha256": "57be7946f0ada18ae40cb1fa1e6794ac903bd97ccc0de06e0291fd2a93431e84"
+        },
+        "partitions.bin": {
+          "size_bytes": 3072,
+          "sha256": "bd0f7954aca2ef7d925ee21aaa1f3dc8822d1d6ce5cbbd26a135e5886bfff6ce"
+        },
+        "boot_app0.bin": {
+          "size_bytes": 8192,
+          "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+        },
+        "firmware.bin": {
+          "size_bytes": 393008,
+          "sha256": "d7c448ad1092d03e33528c212ac82b900b3dc139f7153acebfcee8f3ce8a175b"
+        },
+        "firmware-merged.bin": {
+          "size_bytes": 458544,
+          "sha256": "f2d36a393cf10bb987fe9eba8277df248f1976935767914bc68c7f82cf75675e"
+        }
+      }
+    },
+    "ov5640-tft-live": {
+      "id": "ov5640-tft-live",
+      "name": "OV5640 TFT Live View",
+      "driver": "OV5640 + ILI9341",
+      "spi_mhz": "40",
+      "manifest": "ov5640-tft-live/manifest.json",
+      "merged_bin": "ov5640-tft-live/firmware-merged.bin",
+      "merged_size_bytes": 477488,
+      "merged_sha256": "86f4322d21bbe158a50bc94eab1c294bb693baf282adda208da6dc41f84bfdad",
+      "firmware_size_bytes": 411952,
+      "firmware_sha256": "ad37b0127138d615c15f4fa7be0ebb67c72a3d4d8f97e3bea7dc51a2e4249a02",
+      "offsets": {
+        "bootloader.bin": "0x0",
+        "partitions.bin": "0x8000",
+        "boot_app0.bin": "0xe000",
+        "firmware.bin": "0x10000"
+      },
+      "files": {
+        "bootloader.bin": {
+          "size_bytes": 20096,
+          "sha256": "57be7946f0ada18ae40cb1fa1e6794ac903bd97ccc0de06e0291fd2a93431e84"
+        },
+        "partitions.bin": {
+          "size_bytes": 3072,
+          "sha256": "bd0f7954aca2ef7d925ee21aaa1f3dc8822d1d6ce5cbbd26a135e5886bfff6ce"
+        },
+        "boot_app0.bin": {
+          "size_bytes": 8192,
+          "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+        },
+        "firmware.bin": {
+          "size_bytes": 411952,
+          "sha256": "ad37b0127138d615c15f4fa7be0ebb67c72a3d4d8f97e3bea7dc51a2e4249a02"
+        },
+        "firmware-merged.bin": {
+          "size_bytes": 477488,
+          "sha256": "86f4322d21bbe158a50bc94eab1c294bb693baf282adda208da6dc41f84bfdad"
+        }
+      }
+    },
+    "ov5640-wifi": {
+      "id": "ov5640-wifi",
+      "name": "OV5640 Wi-Fi Camera",
+      "driver": "OV5640 + Wi-Fi AP/STA",
+      "spi_mhz": "N/A (No TFT)",
+      "manifest": "ov5640-wifi/manifest.json",
+      "merged_bin": "ov5640-wifi/firmware-merged.bin",
+      "merged_size_bytes": 1134688,
+      "merged_sha256": "ec091af694f35759cf9f189ebefcc65e776cd8839091141306d4b1c2e87fddb2",
+      "firmware_size_bytes": 1069152,
+      "firmware_sha256": "c369ef872bf8d3152d7d04977c01c41e9ce4e1672391ee41523ec33f00eed06e",
+      "offsets": {
+        "bootloader.bin": "0x0",
+        "partitions.bin": "0x8000",
+        "boot_app0.bin": "0xe000",
+        "firmware.bin": "0x10000"
+      },
+      "files": {
+        "bootloader.bin": {
+          "size_bytes": 20096,
+          "sha256": "57be7946f0ada18ae40cb1fa1e6794ac903bd97ccc0de06e0291fd2a93431e84"
+        },
+        "partitions.bin": {
+          "size_bytes": 3072,
+          "sha256": "bd0f7954aca2ef7d925ee21aaa1f3dc8822d1d6ce5cbbd26a135e5886bfff6ce"
+        },
+        "boot_app0.bin": {
+          "size_bytes": 8192,
+          "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+        },
+        "firmware.bin": {
+          "size_bytes": 1069152,
+          "sha256": "c369ef872bf8d3152d7d04977c01c41e9ce4e1672391ee41523ec33f00eed06e"
+        },
+        "firmware-merged.bin": {
+          "size_bytes": 1134688,
+          "sha256": "ec091af694f35759cf9f189ebefcc65e776cd8839091141306d4b1c2e87fddb2"
         }
       }
     }

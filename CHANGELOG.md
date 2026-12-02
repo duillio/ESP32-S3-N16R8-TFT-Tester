@@ -4,6 +4,22 @@ Todas as alterações relevantes deste projeto serão documentadas neste arquivo
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e este projeto adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.0.0] - 2026-12-02
+
+### Adicionado
+- Suporte completo à câmera **OmniVision OV5640 (5 MP DVP)** conectada ao conector FPC interno da placa ESP32-S3-CAM N16R8 Dual USB-C (`XCLK=15, PCLK=13, VSYNC=6, HREF=7, SIOD=4, SIOC=5, Y2..Y9=11,9,8,10,12,18,17,16`).
+- 3 novos perfis pré-compilados na WebFlash (preservando os 5 perfis TFT anteriores):
+  - `ov5640-diagnostic`: diagnóstico exclusivo da câmera via SCCB/PID e validação de framebuffers na PSRAM (sem inicializar o TFT).
+  - `ov5640-tft-live`: visualização ao vivo da OV5640 no display TFT 2,4" (320×240 RGB565, 40 MHz SPI, splash screen, HUD LIVE/FPS ocultável, mira central opcional e controles de imagem via serial), usando pinagem livre de conflitos (`CS=21, DC=47, RST=14, MOSI=41, SCK=42, MISO=1`).
+  - `ov5640-wifi`: servidor web local (SoftAP `ESP32-S3-OV5640-CAM` em `192.168.4.1` + suporte STA via serial) com streaming MJPEG, captura de fotografias `.JPG` e ajustes de resolução/qualidade.
+- Proteção em tempo de compilação (`static_assert` em `include/camera_config.h`) e validação automatizada em `scripts/validate_firmware.py` impedindo qualquer sobreposição entre pinos da câmera FPC e pinos do TFT.
+
+## [1.0.1] - 2026-12-02
+
+### Corrigido
+- Habilitado `ARDUINO_USB_CDC_ON_BOOT=1` para saída Serial nativa via porta USB-OTG (VID `303A`).
+- Inicialização manual do Chip Select (`ss=-1`) no barramento `FSPI`.
+
 ## [1.0.0] - 2026-12-02
 
 ### Adicionado

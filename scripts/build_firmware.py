@@ -145,6 +145,14 @@ def main() -> int:
     print(f"Profiles        : {', '.join(args.envs)}")
 
     summaries: Dict[str, Dict] = {}
+    version_path = FIRMWARE_OUT_ROOT / "version.json"
+    if version_path.exists():
+        try:
+            existing = json.loads(version_path.read_text(encoding="utf-8"))
+            summaries.update(existing.get("profiles", {}))
+        except Exception:
+            pass
+
     for env_name in args.envs:
         summaries[env_name] = build_and_package_profile(pio, esptool_cmd, env_name, version)
 

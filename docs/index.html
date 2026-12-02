@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ESP32-S3 TFT Diagnostic — WebFlash &amp; Serial Monitor</title>
-  <meta name="description" content="WebFlash oficial e ferramenta de diagnóstico para ESP32-S3 N16R8 + Display 2.4 TFT SPI 240x320 (ILI9341/ST7789/XPT2046)." />
+  <title>ESP32-S3 TFT &amp; OV5640 Camera — WebFlash &amp; Diagnostic</title>
+  <meta name="description" content="WebFlash oficial e suíte de diagnóstico para ESP32-S3 N16R8 + Display 2.4 TFT SPI 240x320 + Câmera OmniVision OV5640 (5 MP FPC)." />
   <link rel="stylesheet" href="style.css" />
   <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 </head>
@@ -17,14 +17,15 @@
           <span class="led led-g"></span>
           <span class="led led-b"></span>
         </div>
-        <h1>ESP32-S3 TFT Diagnostic</h1>
-        <span class="badge" id="versionBadge">v1.0.0</span>
+        <h1>ESP32-S3 TFT &amp; OV5640</h1>
+        <span class="badge" id="versionBadge">v2.0.0</span>
       </div>
       <nav class="nav-links">
         <a href="#flasher">WebFlash</a>
+        <a href="#camera-conflicts">Câmera &amp; GPIOs</a>
         <a href="#preview">Prévia Visual</a>
         <a href="#serial">Monitor Serial</a>
-        <a href="#wiring">Pinagem</a>
+        <a href="#wiring">Pinagem TFT</a>
         <a href="#troubleshooting">Tela Branca</a>
         <a class="btn btn-sm" href="https://github.com/duillio/ESP32-S3-N16R8-TFT-Tester" target="_blank" rel="noopener">GitHub &#8599;</a>
       </nav>
@@ -37,13 +38,14 @@
       <div class="card">
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <span class="badge badge-green">ESP32-S3-WROOM-1 N16R8</span>
-          <span class="badge">2.4" TFT SPI 240×320 V1.2</span>
-          <span class="badge badge-amber">Chrome / Edge (Web Serial)</span>
+          <span class="badge">2.4" TFT SPI 240×320</span>
+          <span class="badge badge-amber">OV5640 5MP (FPC)</span>
         </div>
-        <h2 class="hero-title">Diagnóstico Completo e <span>WebFlash</span> pelo Navegador</h2>
+        <h2 class="hero-title">Diagnóstico TFT, Câmera <span>OV5640</span> e WebFlash</h2>
         <p class="muted">
-          Grave o firmware de diagnóstico diretamente no seu <strong>ESP32-S3 N16R8 Dual USB-C</strong> sem instalar Arduino IDE ou PlatformIO.
-          Todos os 5 perfis preservam exatamente a pinagem já instalada (8 jumpers básicos, sem exigir MISO, Touch ou microSD).
+          Grave diretamente pelo <strong>Chrome / Edge</strong> no seu <strong>ESP32-S3 N16R8 Dual USB-C</strong>.
+          Todos os 5 perfis originais de teste do display foram preservados e agora você também conta com
+          <strong>3 novos perfis para a câmera OmniVision OV5640</strong> (Diagnóstico, Live View no TFT e Streaming Wi-Fi MJPEG).
         </p>
 
         <div class="spec-grid">
@@ -52,40 +54,41 @@
             <strong>Xtensa LX7 Dual 240 MHz</strong>
           </div>
           <div class="spec-item">
-            <small>Memória Flash</small>
-            <strong>16 MB QIO @ 80 MHz</strong>
+            <small>Flash / PSRAM</small>
+            <strong>16 MB QIO • 8 MB OPI</strong>
           </div>
           <div class="spec-item">
-            <small>Memória PSRAM</small>
-            <strong>8 MB Octal SPI (OPI)</strong>
+            <small>Câmera FPC</small>
+            <strong>OV5640 5MP (DVP 8-bit)</strong>
           </div>
           <div class="spec-item">
             <small>Display Alvo</small>
             <strong>2.4" 240×320 ILI9341 / ST7789</strong>
           </div>
-          <div class="spec-item">
-            <small>Barramento SPI</small>
-            <strong>FSPI Explícito (10 MHz padrão)</strong>
-          </div>
-          <div class="spec-item">
-            <small>Nível Lógico</small>
-            <strong>3,3 V estrito (Não usar 5 V)</strong>
-          </div>
+        </div>
+
+        <!-- Dynamic Profile Details Box -->
+        <div id="profileDetailsCard" class="spec-item" style="margin-top:16px; padding:14px;">
+          <small id="detailCategory">PERFIL SELECIONADO</small>
+          <strong id="detailTitle" style="display:block; margin:4px 0 6px; font-size:1rem; color:#38bdf8;">1. ILI9341 Standard (10 MHz)</strong>
+          <p id="detailDesc" class="muted" style="margin:0 0 8px; font-size:0.85rem;"></p>
+          <div id="detailMeta" style="font-size:0.82rem; line-height:1.55;"></div>
+          <div id="detailWarning" class="notice" style="margin-top:10px;"></div>
         </div>
       </div>
 
       <div class="card">
-        <h3 style="margin:0 0 6px;">Selecionar Perfil de Firmware</h3>
+        <h3 style="margin:0 0 6px;">Selecionar Perfil de Firmware (8 disponíveis)</h3>
         <p class="muted" style="margin:0; font-size:0.84rem;">
-          Comece pelo <strong>ILI9341 Standard</strong>. Caso a tela permaneça branca, teste o <strong>Safe Mode (1 MHz)</strong> ou o <strong>ST7789 Experimental</strong>.
+          Perfis 1–5 preservam a pinagem TFT original. Perfis 6–8 utilizam a câmera <strong>OV5640 no conector FPC</strong>.
         </p>
 
         <div class="profile-list" id="profileList" role="radiogroup" aria-label="Perfis de Firmware">
           <label class="profile-option active" data-profile="standard">
             <input type="radio" name="profile" value="standard" checked />
             <div class="profile-meta">
-              <strong>1. ILI9341 Standard <span class="badge badge-green">Recomendado</span></strong>
-              <span>10 MHz SPI • 9 testes automáticos + monitor serial interativo.</span>
+              <strong>1. ILI9341 Standard <span class="badge badge-green">TFT</span></strong>
+              <span>10 MHz SPI • 9 testes automáticos na pinagem original (GPIO9–14).</span>
             </div>
           </label>
           <label class="profile-option" data-profile="safe-mode">
@@ -106,7 +109,7 @@
             <input type="radio" name="profile" value="st7789" />
             <div class="profile-meta">
               <strong>4. ST7789 Experimental</strong>
-              <span>Driver alternativo (240×320) preservando exatamente a mesma pinagem.</span>
+              <span>Driver alternativo (240×320) na mesma pinagem original.</span>
             </div>
           </label>
           <label class="profile-option" data-profile="full-diagnostic">
@@ -114,6 +117,30 @@
             <div class="profile-meta">
               <strong>5. Full Diagnostic (TFT + Touch + microSD)</strong>
               <span>ILI9341 10 MHz + sondagem automática de XPT2046 e microSD.</span>
+            </div>
+          </label>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:6px 0;" />
+
+          <label class="profile-option" data-profile="ov5640-diagnostic">
+            <input type="radio" name="profile" value="ov5640-diagnostic" />
+            <div class="profile-meta">
+              <strong>6. OV5640 Camera Diagnostic <span class="badge badge-amber">NOVO • FPC</span></strong>
+              <span>Valida sensor SCCB/PID e framebuffers PSRAM via Serial (sem TFT).</span>
+            </div>
+          </label>
+          <label class="profile-option" data-profile="ov5640-tft-live">
+            <input type="radio" name="profile" value="ov5640-tft-live" />
+            <div class="profile-meta">
+              <strong>7. OV5640 TFT Live View <span class="badge badge-green">NOVO • LIVE</span></strong>
+              <span>Imagem ao vivo da OV5640 no TFT 2.4" (320×240, HUD/FPS, sem Wi-Fi).</span>
+            </div>
+          </label>
+          <label class="profile-option" data-profile="ov5640-wifi">
+            <input type="radio" name="profile" value="ov5640-wifi" />
+            <div class="profile-meta">
+              <strong>8. OV5640 Wi-Fi Camera <span class="badge">NOVO • MJPEG</span></strong>
+              <span>Servidor web local (192.168.4.1), stream MJPEG e captura de fotos.</span>
             </div>
           </label>
         </div>
@@ -141,7 +168,57 @@
 
         <div class="notice">
           <strong>Proteção da Flash:</strong> Esta WebFlash <strong>não apaga a memória Flash inteira</strong> por padrão.
-          Se desejar preservar o firmware de fábrica do seu ESP32-S3 antes da gravação, faça backup via <code>esptool read-flash</code>.
+        </div>
+      </div>
+    </section>
+
+    <!-- Camera FPC Pinout & GPIO Conflict Resolution -->
+    <section id="camera-conflicts" class="card">
+      <h3 class="section-title">Câmera OV5640 (FPC Interno) e Resolução de Conflitos de GPIO</h3>
+      <p class="muted">
+        Na placa <strong>ESP32-S3-CAM N16R8 Dual USB-C</strong>, o conector FPC da câmera utiliza internamente os pinos
+        <code>GPIO4–13</code> e <code>GPIO15–18</code>. Portanto, os pinos <code>GPIO9, 10, 11, 12, 13</code> usados no modo somente-TFT
+        <strong>conflitam diretamente</strong> com o barramento de dados DVP da câmera (<code>Y2–Y6</code> e <code>PCLK</code>).
+      </p>
+
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="table-wrap">
+          <h4 style="margin:0 0 8px;">Jumpers a Mover para <code>OV5640 TFT Live View</code> (Apenas 4 fios!)</h4>
+          <table>
+            <thead>
+              <tr><th>Pino TFT</th><th>Pinagem Original</th><th>Nova Pinagem (Live View)</th><th>Posição na Placa</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>VCC / LED</code></td><td><code>3V3</code></td><td><code>3V3</code> <em>(manter)</em></td><td>Esq. Pos 01</td></tr>
+              <tr><td><code>GND</code></td><td><code>GND</code></td><td><code>GND</code> <em>(manter)</em></td><td>Dir. Pos 20</td></tr>
+              <tr><td><code>RESET</code></td><td><code>GPIO14</code></td><td><code>GPIO14</code> <em>(manter!)</em></td><td>Esq. Pos 19</td></tr>
+              <tr><td><code>CS</code></td><td><code>GPIO10</code> (conflito Y5)</td><td><strong><code>GPIO21</code></strong></td><td>Dir. Pos 17</td></tr>
+              <tr><td><code>DC</code></td><td><code>GPIO9</code> (conflito Y3)</td><td><strong><code>GPIO47</code></strong></td><td>Dir. Pos 16</td></tr>
+              <tr><td><code>SDI(MOSI)</code></td><td><code>GPIO11</code> (conflito Y2)</td><td><strong><code>GPIO41</code></strong></td><td>Dir. Pos 06</td></tr>
+              <tr><td><code>SCK</code></td><td><code>GPIO12</code> (conflito Y6)</td><td><strong><code>GPIO42</code></strong></td><td>Dir. Pos 05</td></tr>
+              <tr><td><code>SDO(MISO)</code></td><td><code>GPIO13</code> (conflito PCLK)</td><td><strong>Desconectar</strong> (ou <code>GPIO1</code>)</td><td>Dir. Pos 03</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrap">
+          <h4 style="margin:0 0 8px;">Mapeamento Interno Fixo do Conector FPC (Cabo Flat)</h4>
+          <table>
+            <thead>
+              <tr><th>Sinal FPC</th><th>ESP32-S3</th><th>Função</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>XCLK / PCLK</code></td><td><code>GPIO15 / GPIO13</code></td><td>Clock principal e Pixel Clock</td></tr>
+              <tr><td><code>SIOD / SIOC</code></td><td><code>GPIO4 / GPIO5</code></td><td>Barramento SCCB (I²C da câmera)</td></tr>
+              <tr><td><code>VSYNC / HREF</code></td><td><code>GPIO6 / GPIO7</code></td><td>Sincronismo vertical e horizontal</td></tr>
+              <tr><td><code>D0–D3 (Y2–Y5)</code></td><td><code>GPIO11, 9, 8, 10</code></td><td>Bits 0 a 3 do barramento DVP</td></tr>
+              <tr><td><code>D4–D7 (Y6–Y9)</code></td><td><code>GPIO12, 18, 17, 16</code></td><td>Bits 4 a 7 do barramento DVP</td></tr>
+              <tr><td><code>PWDN / RESET</code></td><td><code>-1 / -1</code></td><td>Controlados em hardware na placa</td></tr>
+            </tbody>
+          </table>
+          <div class="notice" style="margin-top:12px;">
+            <strong>Importante:</strong> Para os perfis <strong>6 (Camera Diagnostic)</strong> e <strong>8 (Wi-Fi Camera)</strong>, desconecte quaisquer jumpers ligados em <code>GPIO9–13</code> para não interferir no barramento DVP da OV5640.
+          </div>
         </div>
       </div>
     </section>
@@ -149,17 +226,17 @@
     <!-- Visual Test Screen Preview & Integrated Web Serial Monitor -->
     <section id="preview" class="grid-2">
       <div class="card">
-        <h3 class="section-title">Prévia Visual das Telas de Teste (320×240)</h3>
+        <h3 class="section-title">Prévia Visual das Telas (320×240)</h3>
         <div class="preview-tabs">
-          <button class="btn btn-sm tab-btn active" data-screen="dashboard">Dashboard</button>
+          <button class="btn btn-sm tab-btn active" data-screen="camera">OV5640 Live</button>
+          <button class="btn btn-sm tab-btn" data-screen="dashboard">Dashboard</button>
           <button class="btn btn-sm tab-btn" data-screen="bars">Barras RGB</button>
-          <button class="btn btn-sm tab-btn" data-screen="solid">Cores Sólidas</button>
+          <button class="btn btn-sm tab-btn" data-screen="solid">Cores</button>
           <button class="btn btn-sm tab-btn" data-screen="shapes">Geometria</button>
-          <button class="btn btn-sm tab-btn" data-screen="deadpixel">Pixels</button>
         </div>
         <div class="tft-bezel">
           <canvas id="tftPreviewCanvas" width="320" height="240"></canvas>
-          <small class="muted" id="previewCaption">Teste 09: Dashboard tecnológico com telemetria real em tempo de execução</small>
+          <small class="muted" id="previewCaption">Perfil 7: Visualização ao vivo da câmera OV5640 em tela cheia com HUD discreto</small>
         </div>
       </div>
 
@@ -175,73 +252,32 @@
         <div class="serial-quick-cmds">
           <button class="btn btn-sm quick-cmd" data-cmd="info">info</button>
           <button class="btn btn-sm quick-cmd" data-cmd="pins">pins</button>
-          <button class="btn btn-sm quick-cmd" data-cmd="driver">driver</button>
-          <button class="btn btn-sm quick-cmd" data-cmd="rgb">rgb</button>
-          <button class="btn btn-sm quick-cmd" data-cmd="bars">bars</button>
-          <button class="btn btn-sm quick-cmd" data-cmd="spi 1">spi 1</button>
-          <button class="btn btn-sm quick-cmd" data-cmd="spi 10">spi 10</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="help">help</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="hud">hud</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="crosshair">crosshair</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="swap">swap</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="hmirror">hmirror</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="vflip">vflip</button>
           <button class="btn btn-sm quick-cmd" data-cmd="invert">invert</button>
           <button class="btn btn-sm quick-cmd" data-cmd="bgr">bgr</button>
-          <button class="btn btn-sm quick-cmd" data-cmd="altinit">altinit</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="af">af</button>
           <button class="btn btn-sm quick-cmd" data-cmd="reset">reset</button>
-          <button class="btn btn-sm quick-cmd" data-cmd="test">test</button>
         </div>
 
         <div class="serial-output" id="serialOutput">[INFO] Conecte o ESP32-S3 via USB-C e clique em "Conectar Porta COM" para visualizar logs e enviar comandos em tempo real.
 </div>
 
         <div class="serial-input-row">
-          <input id="serialInput" type="text" placeholder="Digite um comando (ex: help, spi 4, touch, sd)..." disabled />
+          <input id="serialInput" type="text" placeholder="Digite um comando (ex: help, info, hud, swap, brightness 1, wifi SSID SENHA)..." disabled />
           <button id="serialSendBtn" class="btn btn-sm" disabled>Enviar</button>
         </div>
       </div>
     </section>
 
-    <!-- Wiring Diagram & GPIO Table -->
+    <!-- Wiring Diagram & GPIO Table (Original TFT-Only) -->
     <section id="wiring" class="card">
-      <h3 class="section-title">Diagrama de Ligação e Tabela de GPIOs (Pinagem Obrigatória)</h3>
+      <h3 class="section-title">Diagrama de Ligação TFT Original (Perfis 1 a 5 — Somente Display)</h3>
       <img src="wiring.svg" alt="Diagrama de ligação ESP32-S3 N16R8 para Display 2.4 TFT SPI" class="wiring-img" />
-
-      <div class="grid-2" style="margin-top:20px;">
-        <div class="table-wrap">
-          <h4 style="margin:0 0 8px;">Display TFT — Conexão Principal</h4>
-          <table>
-            <thead>
-              <tr><th>Display</th><th>ESP32-S3</th><th>Cor</th><th>Observação</th></tr>
-            </thead>
-            <tbody>
-              <tr><td><code>VCC</code></td><td><code>3V3</code></td><td><span class="wire-dot" style="background:#ef4444"></span>Vermelho</td><td>Alimentação 3,3 V</td></tr>
-              <tr><td><code>GND</code></td><td><code>GND</code></td><td><span class="wire-dot" style="background:#64748b"></span>Preto</td><td>Terra comum</td></tr>
-              <tr><td><code>CS</code></td><td><code>GPIO10</code></td><td><span class="wire-dot" style="background:#eab308"></span>Amarelo</td><td>Chip Select TFT</td></tr>
-              <tr><td><code>RESET</code></td><td><code>GPIO14</code></td><td><span class="wire-dot" style="background:#a855f7"></span>Roxo</td><td>Reset físico</td></tr>
-              <tr><td><code>DC</code></td><td><code>GPIO9</code></td><td><span class="wire-dot" style="background:#f97316"></span>Laranja</td><td>Data / Command</td></tr>
-              <tr><td><code>SDI(MOSI)</code></td><td><code>GPIO11</code></td><td><span class="wire-dot" style="background:#22c55e"></span>Verde</td><td>Dados SPI</td></tr>
-              <tr><td><code>SCK</code></td><td><code>GPIO12</code></td><td><span class="wire-dot" style="background:#3b82f6"></span>Azul</td><td>Clock SPI</td></tr>
-              <tr><td><code>LED</code></td><td><code>3V3</code></td><td><span class="wire-dot" style="background:#ef4444"></span>Vermelho</td><td>Backlight</td></tr>
-              <tr><td><code>SDO(MISO)</code></td><td><code>GPIO13</code></td><td><span class="wire-dot" style="background:#06b6d4"></span>Turquesa</td><td>Opcional (leitura ID)</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="table-wrap">
-          <h4 style="margin:0 0 8px;">Periféricos Opcionais (Mesmo Barramento SPI)</h4>
-          <table>
-            <thead>
-              <tr><th>Módulo</th><th>Pino</th><th>ESP32-S3</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>Touch XPT2046</td><td><code>T_CLK / T_DIN / T_DO</code></td><td><code>GPIO12 / 11 / 13</code></td></tr>
-              <tr><td>Touch XPT2046</td><td><code>T_CS / T_IRQ</code></td><td><code>GPIO16 / GPIO17</code></td></tr>
-              <tr><td>microSD</td><td><code>SD_SCK / MOSI / MISO</code></td><td><code>GPIO12 / 11 / 13</code></td></tr>
-              <tr><td>microSD</td><td><code>SD_CS</code></td><td><code>GPIO18</code></td></tr>
-            </tbody>
-          </table>
-          <div class="notice" style="margin-top:14px;">
-            <strong>GPIOs Preservados no ESP32-S3 N16R8:</strong><br />
-            <code>GPIO35–37</code> (PSRAM OPI) • <code>GPIO0, 3, 45, 46</code> (Boot) • <code>GPIO19–20</code> (USB nativo) • <code>GPIO43–44</code> (UART0).
-          </div>
-        </div>
-      </div>
     </section>
 
     <!-- BOOT Recovery & White Screen Troubleshooting -->
@@ -249,33 +285,29 @@
       <div class="card">
         <h3 class="section-title">Recuperação pelo Botão BOOT</h3>
         <ol class="steps-list">
-          <li>Conecte o ESP32-S3 ao PC usando a porta <strong>USB-UART</strong> (se nenhuma porta COM aparecer, teste a outra porta USB-C e verifique se o cabo transmite dados).</li>
-          <li><strong>Pressione e segure</strong> o botão <code>BOOT</code> (GPIO0).</li>
-          <li>Sem soltar <code>BOOT</code>, dê um toque rápido no botão <code>EN/RST</code>.</li>
-          <li><strong>Solte</strong> o botão <code>BOOT</code> — o chip está em modo Download.</li>
+          <li>Conecte o ESP32-S3 via cabo USB-C de dados.</li>
+          <li><strong>Segure</strong> <code>BOOT</code> (GPIO0), aperte e solte <code>EN/RST</code>, depois solte <code>BOOT</code>.</li>
           <li>Clique em <strong>Instalar Firmware</strong> acima e selecione a porta COM.</li>
-          <li>Ao concluir, pressione <code>EN/RST</code> para iniciar os testes.</li>
+          <li>Ao concluir, pressione <code>EN/RST</code> para iniciar o firmware.</li>
         </ol>
       </div>
 
       <div class="card">
-        <h3 class="section-title">Guia Rápido — Solução para Tela Branca</h3>
+        <h3 class="section-title">Guia Rápido — Tela Branca / Erro de Câmera</h3>
         <ol class="steps-list">
-          <li><strong>Teste 1 MHz:</strong> grave o perfil <code>ILI9341 Safe Mode</code> para descartar ruído nos jumpers.</li>
-          <li><strong>Confira <code>DC (GPIO9)</code> e <code>RESET (GPIO14)</code>:</strong> se <code>DC</code> estiver solto ou trocado, o display permanece branco mesmo com backlight aceso.</li>
-          <li><strong>Use o Monitor Serial:</strong> execute <code>driver</code>, <code>spi 1</code> e <code>altinit</code>. Leituras <code>0x00</code>/<code>0xFF</code> em MISO são inconclusivas se o pino SDO não estiver ligado.</li>
-          <li><strong>Jumper <code>J1</code> no verso do display:</strong> verifique se o módulo usa regulador LDO em 3,3 V. <strong>Não aplique 5 V</strong> sem confirmar o regulador e o estado aberto de <code>J1</code>.</li>
-          <li><strong>Driver alternativo:</strong> caso continue branca, teste o perfil <code>ST7789 Experimental</code> sem alterar nenhum jumper.</li>
+          <li><strong>Câmera não encontrada (SCCB fail):</strong> verifique se o cabo flat FPC da OV5640 está bem travado e se <strong>não há jumpers do TFT nos pinos GPIO9–13</strong>.</li>
+          <li><strong>Cores trocadas na Live View:</strong> envie <code>swap</code> (ordem RGB565), <code>bgr</code> ou <code>invert</code> no Monitor Serial.</li>
+          <li><strong>Tela branca no modo TFT:</strong> teste o perfil <code>ILI9341 Safe Mode (1 MHz)</code> ou <code>ST7789 Experimental</code> e confira <code>DC</code> e <code>RESET</code>.</li>
         </ol>
         <p style="margin-top:12px;">
-          <a href="https://github.com/duillio/ESP32-S3-N16R8-TFT-Tester/blob/main/docs/troubleshooting.md" target="_blank" rel="noopener">Abrir guia técnico completo de troubleshooting &#8599;</a>
+          <a href="https://github.com/duillio/ESP32-S3-N16R8-TFT-Tester/blob/main/docs/troubleshooting.md" target="_blank" rel="noopener">Abrir guia técnico completo &#8599;</a>
         </p>
       </div>
     </section>
   </main>
 
   <footer class="container">
-    <span>ESP32-S3 N16R8 TFT Diagnostic &amp; WebFlash • Licença MIT</span>
+    <span>ESP32-S3 N16R8 TFT &amp; OV5640 Diagnostic • Licença MIT</span>
     <span><a href="https://github.com/duillio/ESP32-S3-N16R8-TFT-Tester" target="_blank" rel="noopener">github.com/duillio/ESP32-S3-N16R8-TFT-Tester</a></span>
   </footer>
 
