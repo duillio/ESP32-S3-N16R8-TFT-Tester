@@ -104,8 +104,11 @@
       el.classList.toggle("active", el.dataset.profile === profileId);
     });
 
-    const manifestPath = `firmware/${profileId}/manifest.json`;
-    const mergedPath = `firmware/${profileId}/firmware-merged.bin`;
+    const cacheBust = versionMeta && versionMeta.generated_at_utc
+      ? `?v=${encodeURIComponent(versionMeta.generated_at_utc)}`
+      : "";
+    const manifestPath = `firmware/${profileId}/manifest.json${cacheBust}`;
+    const mergedPath = `firmware/${profileId}/firmware-merged.bin${cacheBust}`;
 
     if (installBtn) installBtn.setAttribute("manifest", manifestPath);
     if (downloadMergedBtn) downloadMergedBtn.setAttribute("href", mergedPath);

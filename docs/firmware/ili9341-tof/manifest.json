@@ -1,6 +1,6 @@
 {
   "name": "ESP32-S3 ToF \u2014 ILI9341 Standard + VL53L0X/VL53L1X Auto-Detect",
-  "version": "2.0.0",
+  "version": "2.2.0",
   "home_assistant_domain": "esphome",
   "new_install_prompt_erase": false,
   "builds": [

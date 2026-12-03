@@ -4,6 +4,15 @@ Todas as alterações relevantes deste projeto serão documentadas neste arquivo
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e este projeto adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.2.0] - 2026-12-03
+
+### Corrigido / Reconstruído
+- **Firmware 9 (`ili9341-tof` — `9. ILI9341 Standard + Sensor VL53L0X/VL53L1X`) reconstruído do zero:**
+  - Removida alocação dinâmica de sprite `GFXcanvas16` (~56 KB) e tela de splash bloqueante antes do I²C; desenho direto e incremental no display sem depender de PSRAM.
+  - Reproduzida fielmente a sequência comprovadamente funcional de inicialização do perfil `1. ILI9341 Standard` (reset físico 20/25/120 ms, `SPI.begin(12, 13, 11, -1)`, `begin(10 MHz)`, registradores `0x3A/0x33/0x37/0x13/0x29`, `delay(50)`, limpeza da GRAM em `rot 0` e retrato `240×320` em `rot 1`).
+  - Nova arquitetura em 2 etapas: o dashboard estático (`#151A23`, gauge, card de presença, grade 2×2 e rodapé) é renderizado **antes** de inicializar o I²C (`GPIO1`/`GPIO2`), impedindo tela branca mesmo sem sensor conectado.
+  - Adicionado *cache-busting* (`?v=<timestamp>`) no carregamento dos manifests da WebFlash (`docs/app.js`).
+
 ## [2.1.0] - 2026-12-03
 
 ### Adicionado
