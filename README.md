@@ -99,21 +99,13 @@ Todos os perfis preservam exatamente esta pinagem, evitando pinos reservados à 
 | `ili9341-tof` | `ILI9341 + VL53L0X/VL53L1X` | 10 MHz | Dashboard ToF (240×320 retrato), presença 60/65 cm e autodetecção I²C |
 | `ili9341-tof-smiley` | `ILI9341 + VL53L0X/VL53L1X` | 10 MHz | **Novo** — Rosto de robô animado ("Estou sozinho" / "OIeeee" com sorriso e aceno) |
 
-### Pinagem do Sensor ToF VL53L0X / VL53L1X (Perfil 9 — `ili9341-tof`)
+### Display ILI9341 e sensor ToF · perfis 9 e 10
 
-Mantém **100% da pinagem original do display TFT** (`CS=10`, `DC=9`, `RST=14`, `MOSI=11`, `SCK=12`, `MISO=13`) e adiciona apenas 4 fios I²C (3,3 V):
+Use o **perfil 9** para conferir a distância em centímetros e diagnosticar a comunicação I²C. O **perfil 10** usa a mesma montagem e anima um rosto quando um objeto se aproxima. Ambos identificam automaticamente o VL53L0X ou VL53L1X em `0x29`. Ligue VIN a 3V3, GND ao terra comum, SDA a GPIO1 e SCL a GPIO2. Os terminais GPIO1 e XSHUT do sensor ficam livres.
 
-| Sensor ToF | ESP32-S3 | Observação |
-|---|---|---|
-| `VIN` | `3V3` | Alimentação 3,3 V compartilhada |
-| `GND` | `GND` | Terra comum |
-| `SDA` | `GPIO1` | Barramento I²C (100 kHz, endereço `0x29`) |
-| `SCL` | `GPIO2` | Barramento I²C |
-| `GPIO1` / `XSHUT` | *Não conectado* | Manter desconectados |
+**[Abrir o guia de montagem e instalação no WebFlash](https://duillio.github.io/ESP32-S3-N16R8-TFT-Tester/#hardware-tof)** · [Consultar tabelas, diagramas e diagnóstico no GitHub](docs/guia-tof.md)
 
-- **Identificação automática via registradores oficiais ST (não apenas endereço `0x29`):**
-  - **VL53L0X (até 200 cm):** leitura de 8 bits nos registradores `0xC0` (`0xEE`) e `0xC1` (`0xAA`).
-  - **VL53L1X (até 400 cm):** leitura de 16 bits nos registradores `0x010F..0x0110` (`0xEACC`).
+[![Montagem do ESP32-S3 com display ILI9341 e sensor ToF na protoboard](docs/images/montagem-tof.png)](docs/images/montagem-tof.png)
 
 ### Conector FPC da Câmera OV5640 e Resolução de Conflitos de GPIO
 
