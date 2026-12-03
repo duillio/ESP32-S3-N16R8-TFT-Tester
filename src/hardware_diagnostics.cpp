@@ -14,7 +14,7 @@ DiagnosticState gDiagState = {
     true,                    // autoLoopEnabled
     false,                   // touchDetected
     false,                   // sdDetected
-    1,                       // currentRotation (landscape 320x240)
+    DEFAULT_ROTATION,        // currentRotation (0=Portrait 240x320 for standard, 1=Landscape)
     TFT_SPI_FREQUENCY,       // spiFrequencyHz
     0,                       // lastFillTimeMs
     0.0f,                    // lastFps

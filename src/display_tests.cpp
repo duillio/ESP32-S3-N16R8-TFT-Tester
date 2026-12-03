@@ -130,8 +130,8 @@ bool initDisplayController(bool altSequence) {
     syncControllerFullWindow();
     gDisplay.fillScreen(C_BLACK);
 
-    // Switch to active landscape orientation (320x240)
-    gDiagState.currentRotation = 1;
+    // Switch to configured default orientation (Portrait 0 = 240x320 for standard)
+    gDiagState.currentRotation = DEFAULT_ROTATION;
     gDisplay.setRotation(gDiagState.currentRotation);
     gDisplay.invertDisplay(gDiagState.invertColors);
     applyMadctlColorOrder();
@@ -207,7 +207,7 @@ void runTest01Initialization() {
     printPinMapping();
     initDisplayController(false);
 
-    setDisplayRotation(1);
+    setDisplayRotation(DEFAULT_ROTATION);
     gDisplay.fillScreen(C_DARK_BG);
     gDisplay.drawRect(4, 4, gDisplay.width() - 8, gDisplay.height() - 8, C_ACCENT);
 
@@ -242,19 +242,28 @@ void showSolidColorScreen(uint16_t color, const char* name, uint16_t textColor) 
     gDisplay.fillScreen(color);
     gDiagState.lastFillTimeMs = millis() - t0;
 
-    int16_t cy = (gDisplay.height() / 2) - 12;
-    drawCenteredText(name, cy, 3, textColor, color);
+    int16_t w = gDisplay.width();
+    int16_t h = gDisplay.height();
+    uint8_t titleSize = ((int16_t)strlen(name) * 18 <= w - 12) ? 3 : 2;
+    int16_t cy = (h / 2) - (titleSize == 3 ? 12 : 8);
+    drawCenteredText(name, cy, titleSize, textColor, color);
 
     char sub[40];
     snprintf(sub, sizeof(sub), "Fill: %lu ms | %.1f MHz",
              (unsigned long)gDiagState.lastFillTimeMs,
              gDiagState.spiFrequencyHz / 1000000.0f);
-    drawCenteredText(sub, cy + 36, 1, textColor, color);
+    drawCenteredText(sub, cy + 32, 1, textColor, color);
+
+    char geom[32];
+    snprintf(geom, sizeof(geom), "%dx%d | Rot %u (%u deg)",
+             w, h, (unsigned)gDiagState.currentRotation,
+             (unsigned)(gDiagState.currentRotation * 90));
+    drawCenteredText(geom, h - 20, 1, textColor, color);
 }
 
 void runTest02SolidColors() {
     Serial.println("[TEST 02] Solid Colors (2s each)");
-    setDisplayRotation(1);
+    setDisplayRotation(DEFAULT_ROTATION);
 
     struct ColorEntry {
         uint16_t color;
@@ -282,7 +291,7 @@ void runTest02SolidColors() {
 
 void showRgbQuickTest() {
     Serial.println("[TEST] Rendering RGB quick check");
-    setDisplayRotation(1);
+    setDisplayRotation(DEFAULT_ROTATION);
     int16_t w = gDisplay.width();
     int16_t h = gDisplay.height();
     int16_t third = w / 3;
@@ -312,7 +321,7 @@ void showRgbQuickTest() {
 // ----------------------------------------------------------------------------
 void runTest03ColorBars() {
     Serial.println("[TEST 03] Color Bars (RGB/BGR & Inversion Verification)");
-    setDisplayRotation(1);
+    setDisplayRotation(DEFAULT_ROTATION);
 
     int16_t w = gDisplay.width();
     int16_t h = gDisplay.height();
@@ -348,16 +357,16 @@ void runTest03ColorBars() {
 
     gDisplay.setTextSize(1);
     gDisplay.setTextColor(C_WHITE, C_RED);
-    gDisplay.setCursor(12, topH + 10);
-    gDisplay.print("RED (0xF800)");
+    gDisplay.setCursor(8, topH + (midH / 2) - 4);
+    gDisplay.print(third >= 96 ? "RED (0xF800)" : "RED");
 
     gDisplay.setTextColor(C_BLACK, C_GREEN);
-    gDisplay.setCursor(third + 10, topH + 10);
-    gDisplay.print("GREEN (0x07E0)");
+    gDisplay.setCursor(third + 8, topH + (midH / 2) - 4);
+    gDisplay.print(third >= 96 ? "GREEN (0x07E0)" : "GREEN");
 
     gDisplay.setTextColor(C_WHITE, C_BLUE);
-    gDisplay.setCursor(third * 2 + 10, topH + 10);
-    gDisplay.print("BLUE (0x001F)");
+    gDisplay.setCursor(third * 2 + 8, topH + (midH / 2) - 4);
+    gDisplay.print(third >= 96 ? "BLUE (0x001F)" : "BLUE");
 
     // Bottom strip: grayscale ramp
     int16_t steps = 16;
@@ -383,7 +392,7 @@ void runTest03ColorBars() {
 // ----------------------------------------------------------------------------
 void runTest04TextInfo() {
     Serial.println("[TEST 04] Typography & Hardware Metadata");
-    setDisplayRotation(1);
+    setDisplayRotation(DEFAULT_ROTATION);
     gDisplay.fillScreen(C_DARK_BG);
 
     // Header bar
@@ -430,20 +439,21 @@ void runTest04TextInfo() {
     gDisplay.printf("Firmware  : v%s | CPU %u MHz", FIRMWARE_VERSION, ESP.getCpuFreqMHz());
 
     // Font size showcase box
-    gDisplay.drawRoundRect(12, 172, gDisplay.width() - 24, 58, 6, C_BORDER);
+    int16_t boxW = gDisplay.width() - 24;
+    gDisplay.drawRoundRect(12, 172, boxW, 58, 6, C_BORDER);
     gDisplay.setTextSize(1);
     gDisplay.setTextColor(C_MUTED, C_DARK_BG);
-    gDisplay.setCursor(20, 180);
-    gDisplay.print("Size 1: ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789");
+    gDisplay.setCursor(18, 180);
+    gDisplay.print(boxW >= 260 ? "Size 1: ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789" : "Size 1: ABCDEFGHIJKLMN 0123456789");
 
     gDisplay.setTextSize(2);
     gDisplay.setTextColor(C_YELLOW, C_DARK_BG);
-    gDisplay.setCursor(20, 194);
-    gDisplay.print("Size 2: 240x320 OK");
+    gDisplay.setCursor(18, 194);
+    gDisplay.print(boxW >= 240 ? "Size 2: 240x320 OK" : "Size 2: 240x320");
 
     gDisplay.setTextSize(1);
     gDisplay.setTextColor(C_ACCENT, C_DARK_BG);
-    gDisplay.setCursor(220, 216);
+    gDisplay.setCursor(gDisplay.width() - 96, 216);
     gDisplay.print("Right Align ->");
 }
 
@@ -452,7 +462,7 @@ void runTest04TextInfo() {
 // ----------------------------------------------------------------------------
 void showGradientScreen() {
     Serial.println("[TEST] Rendering RGB gradients");
-    setDisplayRotation(1);
+    setDisplayRotation(DEFAULT_ROTATION);
     int16_t w = gDisplay.width();
     int16_t h = gDisplay.height();
     int16_t bandH = h / 4;
@@ -475,7 +485,7 @@ void showGradientScreen() {
 
 void runTest05GeometricShapes() {
     Serial.println("[TEST 05] Geometric Shapes, Pixel Grid & RGB Gradients");
-    setDisplayRotation(1);
+    setDisplayRotation(DEFAULT_ROTATION);
     gDisplay.fillScreen(C_DARK_BG);
 
     // Subtle pixel grid on background
@@ -486,48 +496,56 @@ void runTest05GeometricShapes() {
         gDisplay.drawFastHLine(0, y, gDisplay.width(), 0x1082);
     }
 
+    int16_t w = gDisplay.width();
+    int16_t h = gDisplay.height();
+
     // Header
-    gDisplay.fillRect(0, 0, gDisplay.width(), 22, C_CARD_BG);
+    gDisplay.fillRect(0, 0, w, 22, C_CARD_BG);
     drawCenteredText("TEST 05: GEOMETRY & GRADIENTS", 7, 1, C_ACCENT, C_CARD_BG);
 
-    // Rectangles & rounded rectangles
-    gDisplay.drawRect(12, 32, 68, 48, C_CYAN);
-    gDisplay.fillRect(22, 42, 48, 28, C_BLUE);
-    gDisplay.drawRoundRect(92, 32, 68, 48, 10, C_YELLOW);
-    gDisplay.fillRoundRect(102, 42, 48, 28, 6, C_ORANGE);
+    // Responsive upper shapes row
+    int16_t cellW = (w - 24) / 4;
+    gDisplay.drawRect(12, 32, cellW - 6, 44, C_CYAN);
+    gDisplay.fillRect(18, 38, cellW - 18, 32, C_BLUE);
 
-    // Circles
-    gDisplay.drawCircle(198, 56, 24, C_GREEN);
-    gDisplay.fillCircle(198, 56, 14, C_OK_GREEN);
+    int16_t x2 = 12 + cellW;
+    gDisplay.drawRoundRect(x2, 32, cellW - 6, 44, 8, C_YELLOW);
+    gDisplay.fillRoundRect(x2 + 6, 38, cellW - 18, 32, 5, C_ORANGE);
 
-    // Triangles
-    gDisplay.drawTriangle(265, 32, 236, 80, 296, 80, C_MAGENTA);
-    gDisplay.fillTriangle(265, 44, 248, 74, 284, 74, C_RED);
+    int16_t x3 = 12 + cellW * 2 + (cellW / 2) - 3;
+    gDisplay.drawCircle(x3, 54, 20, C_GREEN);
+    gDisplay.fillCircle(x3, 54, 12, C_OK_GREEN);
 
-    // Crossed lines box
-    gDisplay.drawRect(12, 94, 140, 62, C_WHITE);
-    for (int i = 0; i <= 140; i += 14) {
-        gDisplay.drawLine(12, 94, 12 + i, 156, C_CYAN);
-        gDisplay.drawLine(152, 156, 152 - i, 94, C_MAGENTA);
+    int16_t x4 = 12 + cellW * 3 + (cellW / 2) - 3;
+    gDisplay.drawTriangle(x4, 34, x4 - 20, 74, x4 + 20, 74, C_MAGENTA);
+    gDisplay.fillTriangle(x4, 44, x4 - 12, 68, x4 + 12, 68, C_RED);
+
+    // Crossed lines box & concentric circles
+    int16_t boxW = (w / 2) - 16;
+    gDisplay.drawRect(12, 92, boxW, 62, C_WHITE);
+    for (int i = 0; i <= boxW; i += 14) {
+        gDisplay.drawLine(12, 92, 12 + i, 154, C_CYAN);
+        gDisplay.drawLine(12 + boxW, 154, 12 + boxW - i, 92, C_MAGENTA);
     }
 
-    // Concentric circles
-    for (int r = 6; r <= 28; r += 6) {
-        gDisplay.drawCircle(236, 125, r, rgb565(255 - r * 6, r * 8, 200));
+    int16_t ccx = (w * 3) / 4;
+    for (int r = 6; r <= 26; r += 5) {
+        gDisplay.drawCircle(ccx, 123, r, rgb565(255 - r * 6, r * 8, 200));
     }
 
-    // Compact RGB gradients at bottom
+    // Compact RGB gradients near bottom
     int16_t gx = 12;
-    int16_t gw = gDisplay.width() - 24;
+    int16_t gw = w - 24;
+    int16_t gy = h - 70;
     for (int16_t i = 0; i < gw; ++i) {
         uint8_t v = (uint8_t)((i * 255L) / (gw - 1));
-        gDisplay.drawFastVLine(gx + i, 170, 16, rgb565(v, 0, 0));
-        gDisplay.drawFastVLine(gx + i, 190, 16, rgb565(0, v, 0));
-        gDisplay.drawFastVLine(gx + i, 210, 16, rgb565(0, 0, v));
+        gDisplay.drawFastVLine(gx + i, gy,      16, rgb565(v, 0, 0));
+        gDisplay.drawFastVLine(gx + i, gy + 20, 16, rgb565(0, v, 0));
+        gDisplay.drawFastVLine(gx + i, gy + 40, 16, rgb565(0, 0, v));
     }
-    gDisplay.drawRect(gx, 170, gw, 16, C_BORDER);
-    gDisplay.drawRect(gx, 190, gw, 16, C_BORDER);
-    gDisplay.drawRect(gx, 210, gw, 16, C_BORDER);
+    gDisplay.drawRect(gx, gy,      gw, 16, C_BORDER);
+    gDisplay.drawRect(gx, gy + 20, gw, 16, C_BORDER);
+    gDisplay.drawRect(gx, gy + 40, gw, 16, C_BORDER);
 }
 
 // ----------------------------------------------------------------------------
@@ -568,7 +586,7 @@ void runTest06Rotation() {
         if (responsiveDelay(1800)) return;
     }
     // Restore default landscape rotation
-    setDisplayRotation(1);
+    setDisplayRotation(DEFAULT_ROTATION);
 }
 
 // ----------------------------------------------------------------------------
@@ -576,7 +594,7 @@ void runTest06Rotation() {
 // ----------------------------------------------------------------------------
 void runTest07DeadPixels() {
     Serial.println("[TEST 07] Dead/Stuck Pixel Visual Inspection (requires human eye check)");
-    setDisplayRotation(1);
+    setDisplayRotation(DEFAULT_ROTATION);
     int16_t w = gDisplay.width();
     int16_t h = gDisplay.height();
 
@@ -619,7 +637,7 @@ void runTest07DeadPixels() {
 // ----------------------------------------------------------------------------
 void runTest08AnimationBenchmark() {
     Serial.println("[TEST 08] Animation & SPI Fill Benchmark");
-    setDisplayRotation(1);
+    setDisplayRotation(DEFAULT_ROTATION);
     int16_t w = gDisplay.width();
     int16_t h = gDisplay.height();
 
@@ -644,10 +662,10 @@ void runTest08AnimationBenchmark() {
         uint16_t color;
     };
     Ball balls[4] = {
-        {  60,  80,  4.2f,  3.1f, 12, C_RED     },
-        { 140, 120, -3.6f,  4.0f, 10, C_GREEN   },
-        { 220,  90,  3.1f, -3.8f, 14, C_CYAN    },
-        { 180, 160, -4.5f, -2.7f, 11, C_YELLOW  }
+        { (float)(w * 0.25f), (float)(h * 0.32f),  4.2f,  3.1f, 12, C_RED     },
+        { (float)(w * 0.50f), (float)(h * 0.48f), -3.6f,  4.0f, 10, C_GREEN   },
+        { (float)(w * 0.72f), (float)(h * 0.38f),  3.1f, -3.8f, 14, C_CYAN    },
+        { (float)(w * 0.60f), (float)(h * 0.62f), -4.5f, -2.7f, 11, C_YELLOW  }
     };
 
     const int16_t topBound = 32;
@@ -725,20 +743,23 @@ static void drawDashboardCard(int16_t x, int16_t y, int16_t w, int16_t h,
 
 void runTest09Dashboard() {
     Serial.println("[TEST 09] Diagnostic Dashboard");
-    setDisplayRotation(1);
+    setDisplayRotation(DEFAULT_ROTATION);
     gDisplay.fillScreen(C_DARK_BG);
 
+    int16_t w = gDisplay.width();
+    int16_t h = gDisplay.height();
+
     // Top bar
-    gDisplay.fillRect(0, 0, 320, 28, C_CARD_BG);
-    gDisplay.drawFastHLine(0, 28, 320, C_ACCENT);
+    gDisplay.fillRect(0, 0, w, 28, C_CARD_BG);
+    gDisplay.drawFastHLine(0, 28, w, C_ACCENT);
     gDisplay.fillCircle(12, 14, 4, C_ACCENT);
     gDisplay.setTextSize(1);
     gDisplay.setTextColor(C_WHITE, C_CARD_BG);
     gDisplay.setCursor(22, 10);
-    gDisplay.printf("ESP32-S3 TFT DIAGNOSTIC v%s", FIRMWARE_VERSION);
+    gDisplay.printf(w >= 280 ? "ESP32-S3 TFT DIAGNOSTIC v%s" : "ESP32-S3 TFT v%s", FIRMWARE_VERSION);
 
     gDisplay.setTextColor(C_CYAN, C_CARD_BG);
-    gDisplay.setCursor(252, 10);
+    gDisplay.setCursor(w - 54, 10);
     gDisplay.printf("%s", getDriverName());
 
     // Prepare runtime strings
@@ -746,14 +767,14 @@ void runTest09Dashboard() {
     char bufCpu[24], bufSpi[24], bufUptime[24], bufFps[24];
 
     snprintf(bufModel, sizeof(bufModel), "%s", ESP.getChipModel());
-    snprintf(bufFlash, sizeof(bufFlash), "%u MB QIO", getDetectedFlashMB());
+    snprintf(bufFlash, sizeof(bufFlash), "%lu MB QIO", (unsigned long)getDetectedFlashMB());
     if (getDetectedPsramMB() > 0) {
-        snprintf(bufPsram, sizeof(bufPsram), "%u MB OPI", getDetectedPsramMB());
+        snprintf(bufPsram, sizeof(bufPsram), "%lu MB OPI", (unsigned long)getDetectedPsramMB());
     } else {
         snprintf(bufPsram, sizeof(bufPsram), "N/A (OK)");
     }
-    snprintf(bufHeap, sizeof(bufHeap), "%u KB free", ESP.getFreeHeap() / 1024UL);
-    snprintf(bufCpu, sizeof(bufCpu), "%u MHz Dual", ESP.getCpuFreqMHz());
+    snprintf(bufHeap, sizeof(bufHeap), "%lu KB free", (unsigned long)(ESP.getFreeHeap() / 1024UL));
+    snprintf(bufCpu, sizeof(bufCpu), "%lu MHz Dual", (unsigned long)ESP.getCpuFreqMHz());
     snprintf(bufSpi, sizeof(bufSpi), "%.1f MHz", gDiagState.spiFrequencyHz / 1000000.0f);
 
     uint32_t upSec = millis() / 1000UL;
@@ -761,28 +782,35 @@ void runTest09Dashboard() {
              (unsigned long)(upSec / 3600),
              (unsigned long)((upSec % 3600) / 60),
              (unsigned long)(upSec % 60));
-    snprintf(bufFps, sizeof(bufFps), "%.1f FPS/%lums",
+    snprintf(bufFps, sizeof(bufFps), "%.1fFPS/%lums",
              gDiagState.lastFps, (unsigned long)gDiagState.lastFillTimeMs);
 
-    // 2x4 Grid of metric cards
-    drawDashboardCard(8,   34, 148, 34, "MCU MODEL",   bufModel,  C_ACCENT);
-    drawDashboardCard(164, 34, 148, 34, "CPU CLOCK",   bufCpu,    C_CYAN);
+    // Responsive 2x4 Grid of metric cards (works cleanly in 240x320 portrait & 320x240 landscape)
+    int16_t cardW = (w - 24) / 2;
+    int16_t cardH = (h >= 300) ? 44 : 34;
+    int16_t rowStep = cardH + 6;
+    int16_t col2X = 16 + cardW;
+    int16_t y0 = 36;
 
-    drawDashboardCard(8,   73, 148, 34, "FLASH",       bufFlash,  C_OK_GREEN);
-    drawDashboardCard(164, 73, 148, 34, "PSRAM",       bufPsram,
+    drawDashboardCard(8,     y0,               cardW, cardH, "MCU MODEL",   bufModel,  C_ACCENT);
+    drawDashboardCard(col2X, y0,               cardW, cardH, "CPU CLOCK",   bufCpu,    C_CYAN);
+
+    drawDashboardCard(8,     y0 + rowStep,     cardW, cardH, "FLASH",       bufFlash,  C_OK_GREEN);
+    drawDashboardCard(col2X, y0 + rowStep,     cardW, cardH, "PSRAM",       bufPsram,
                       getDetectedPsramMB() > 0 ? C_OK_GREEN : C_WARN_AMB);
 
-    drawDashboardCard(8,  112, 148, 34, "FREE HEAP",   bufHeap,   C_YELLOW);
-    drawDashboardCard(164,112, 148, 34, "SPI BUS",     bufSpi,    C_MAGENTA);
+    drawDashboardCard(8,     y0 + rowStep * 2, cardW, cardH, "FREE HEAP",   bufHeap,   C_YELLOW);
+    drawDashboardCard(col2X, y0 + rowStep * 2, cardW, cardH, "SPI BUS",     bufSpi,    C_MAGENTA);
 
-    drawDashboardCard(8,  151, 148, 34, "UPTIME",      bufUptime, C_ACCENT);
-    drawDashboardCard(164,151, 148, 34, "PERF / FILL", bufFps,    C_ORANGE);
+    drawDashboardCard(8,     y0 + rowStep * 3, cardW, cardH, "UPTIME",      bufUptime, C_ACCENT);
+    drawDashboardCard(col2X, y0 + rowStep * 3, cardW, cardH, "PERF / FILL", bufFps,    C_ORANGE);
 
-    // Verification status strip (honest status: never falsely claims DISPLAY OK)
-    gDisplay.fillRoundRect(8, 191, 304, 24, 4, C_CARD_BG);
-    gDisplay.drawRoundRect(8, 191, 304, 24, 4, C_BORDER);
+    // Verification status strip
+    int16_t statusY = h - 48;
+    gDisplay.fillRoundRect(8, statusY, w - 16, 22, 4, C_CARD_BG);
+    gDisplay.drawRoundRect(8, statusY, w - 16, 22, 4, C_BORDER);
     gDisplay.setTextSize(1);
-    gDisplay.setCursor(14, 199);
+    gDisplay.setCursor(14, statusY + 7);
     gDisplay.setTextColor(C_OK_GREEN, C_CARD_BG);
     gDisplay.print("SPI:SENT ");
 
@@ -790,26 +818,28 @@ void runTest09Dashboard() {
     gDisplay.printf("MISO:%s ", gDiagState.misoReadConfirmed ? "READ" : "N/C");
 
     gDisplay.setTextColor(C_CYAN, C_CARD_BG);
-    gDisplay.print("VISUAL:USER CHECK");
+    gDisplay.print(w >= 280 ? "VISUAL:USER CHECK" : "VIS:CHECK");
 
-    // Progress bar (animated over dwell time)
-    gDisplay.drawRect(8, 221, 304, 12, C_BORDER);
+    // Progress bar
+    int16_t barY = h - 20;
+    int16_t barMaxW = w - 20;
+    gDisplay.drawRect(8, barY, w - 16, 12, C_BORDER);
     uint32_t dwell = DASHBOARD_DWELL_MS;
     uint32_t start = millis();
     while (millis() - start < dwell) {
         if (processSerialCommands()) return;
-        uint32_t pct = ((millis() - start) * 300UL) / dwell;
-        if (pct > 300) pct = 300;
-        gDisplay.fillRect(10, 223, (int16_t)pct, 8, C_ACCENT);
+        uint32_t pct = ((millis() - start) * (uint32_t)barMaxW) / dwell;
+        if (pct > (uint32_t)barMaxW) pct = (uint32_t)barMaxW;
+        gDisplay.fillRect(10, barY + 2, (int16_t)pct, 8, C_ACCENT);
         delay(40);
     }
 }
 
 void showDriverInfoScreen() {
-    setDisplayRotation(1);
+    setDisplayRotation(DEFAULT_ROTATION);
     gDisplay.fillScreen(C_DARK_BG);
-    gDisplay.drawRect(4, 4, 312, 232, C_ACCENT);
-    drawCenteredText("DRIVER & REGISTER PROBE", 14, 2, C_ACCENT, C_DARK_BG);
+    gDisplay.drawRect(4, 4, gDisplay.width() - 8, gDisplay.height() - 8, C_ACCENT);
+    drawCenteredText(gDisplay.width() >= 280 ? "DRIVER & REGISTER PROBE" : "DRIVER PROBE", 14, 2, C_ACCENT, C_DARK_BG);
 
     gDisplay.setTextSize(1);
     gDisplay.setTextColor(C_WHITE, C_DARK_BG);

@@ -136,6 +136,13 @@ static bool executeCommand(const String& rawCmd) {
         runTest06Rotation();
         return true;
     }
+    if (cmd == "rot 0" || cmd == "rot 1" || cmd == "rot 2" || cmd == "rot 3") {
+        gDiagState.autoLoopEnabled = false;
+        uint8_t r = (uint8_t)(cmd.charAt(4) - '0');
+        setDisplayRotation(r);
+        runTest03ColorBars();
+        return true;
+    }
     if (cmd == "deadpixel") {
         gDiagState.autoLoopEnabled = false;
         runTest07DeadPixels();

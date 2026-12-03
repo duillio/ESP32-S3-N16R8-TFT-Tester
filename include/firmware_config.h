@@ -31,6 +31,10 @@
 #define DEFAULT_BGR_MODE 1
 #endif
 
+#ifndef DEFAULT_ROTATION
+#define DEFAULT_ROTATION 1
+#endif
+
 #ifndef SAFE_MODE_TIMING
 #define SAFE_MODE_TIMING 0
 #endif
