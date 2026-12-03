@@ -96,7 +96,8 @@ Todos os perfis preservam exatamente esta pinagem, evitando pinos reservados à 
 | `ov5640-diagnostic` | `OV5640` | N/A | **Novo** — Validação da câmera FPC via SCCB/PID + PSRAM (sem TFT) |
 | `ov5640-tft-live` | `OV5640 + ILI9341` | 40 MHz | **Novo** — Câmera ao vivo no TFT 2,4" (320×240, HUD/FPS, GPIOs livres) |
 | `ov5640-wifi` | `OV5640 + Wi-Fi` | N/A | Servidor MJPEG local (`192.168.4.1`) + fotos `.JPG` |
-| `ili9341-tof` | `ILI9341 + VL53L0X/VL53L1X` | 10 MHz | **Novo** — Dashboard ToF (240×320 retrato), presença 60/65 cm e autodetecção I²C |
+| `ili9341-tof` | `ILI9341 + VL53L0X/VL53L1X` | 10 MHz | Dashboard ToF (240×320 retrato), presença 60/65 cm e autodetecção I²C |
+| `ili9341-tof-smiley` | `ILI9341 + VL53L0X/VL53L1X` | 10 MHz | **Novo** — Rosto de robô animado ("Estou sozinho" / "OIeeee" com sorriso e aceno) |
 
 ### Pinagem do Sensor ToF VL53L0X / VL53L1X (Perfil 9 — `ili9341-tof`)
 

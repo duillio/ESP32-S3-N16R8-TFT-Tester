@@ -22,6 +22,7 @@ REQUIRED_PROFILES = [
     "ov5640-tft-live",
     "ov5640-wifi",
     "ili9341-tof",
+    "ili9341-tof-smiley",
 ]
 REQUIRED_BINS = [
     "bootloader.bin",

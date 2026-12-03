@@ -4,7 +4,7 @@
 #include <Arduino.h>
 
 // Semantic firmware version
-#define FIRMWARE_VERSION      "2.2.0"
+#define FIRMWARE_VERSION      "2.3.0"
 #define FIRMWARE_PROJECT_NAME "ESP32-S3 TFT Diagnostic"
 
 // Driver selection via build flags

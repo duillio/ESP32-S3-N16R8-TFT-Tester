@@ -74,12 +74,21 @@
     },
     "ili9341-tof": {
       title: "9. ILI9341 Standard + Sensor VL53L0X/VL53L1X",
-      category: "NOVO • INSTRUMENTO ToF COM AUTODETECÇÃO",
+      category: "INSTRUMENTO ToF COM AUTODETECÇÃO",
       desc: "Firmware com dashboard de distância em tempo real (240×320 retrato), velocímetro semicircular animado, detecção de presença com histerese (60/65 cm) e identificação automática via registradores ST (VL53L0X 0xEE / VL53L1X 0xEACC).",
       pins: "TFT original (CS=10, DC=9, RST=14, MOSI=11, SCK=12, MISO=13) + ToF I²C: VIN=3V3, GND=GND, SDA=GPIO1, SCL=GPIO2 (0x29, 100 kHz). Manter GPIO1/XSHUT do módulo ToF desconectados.",
       reqs: "ESP32-S3 N16R8 + Display TFT ILI9341 + Sensor ToF ST VL53L0X (até 200 cm) ou VL53L1X (até 400 cm) em 3,3 V.",
       install: "Conecte o sensor ToF em 3V3, GND, SDA=GPIO1 e SCL=GPIO2 (sem alterar os jumpers do TFT), instale e reinicie.",
       warning: "Sem conflito com a pinagem original do TFT! Caso o sensor esteja desconectado, o firmware exibe erro e tenta reconectar automaticamente a cada 3 segundos sem travar."
+    },
+    "ili9341-tof-smiley": {
+      title: "10. ILI9341 Standard + Sensor VL53L0X/VL53L1X + Smiley",
+      category: "NOVO • PERSONAGEM ROBÔ INTERATIVO",
+      desc: "Rosto de robô amarelo fofo e animado sobre fundo preto: exibe 'Estou sozinho' (piscando suavemente) quando não há ninguém por perto e muda para um sorriso alegre com mãozinha acenando e 'OIeeee' quando alguém se aproxima (<= 60 cm).",
+      pins: "TFT original (CS=10, DC=9, RST=14, MOSI=11, SCK=12, MISO=13) + ToF I²C: VIN=3V3, GND=GND, SDA=GPIO1, SCL=GPIO2 (0x29, 100 kHz).",
+      reqs: "ESP32-S3 N16R8 + Display TFT ILI9341 + Sensor VL53L0X ou VL53L1X (detecção automática).",
+      install: "Mantenha a pinagem do TFT e do sensor ToF, selecione a opção 10, clique em Instalar e depois em Restart.",
+      warning: "Usa filtro de mediana + histerese (60/65 cm) para evitar alternância rápida; inicia o personagem imediatamente antes do I²C (sem tela branca)."
     }
   };
 

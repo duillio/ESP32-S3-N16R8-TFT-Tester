@@ -18,7 +18,7 @@ param(
     [ValidateSet("menu", "diagnose", "chip-info", "flash")]
     [string]$Action = "menu",
 
-    [ValidateSet("standard", "safe-mode", "inverted", "st7789", "full-diagnostic", "ov5640-diagnostic", "ov5640-tft-live", "ov5640-wifi", "ili9341-tof")]
+    [ValidateSet("standard", "safe-mode", "inverted", "st7789", "full-diagnostic", "ov5640-diagnostic", "ov5640-tft-live", "ov5640-wifi", "ili9341-tof", "ili9341-tof-smiley")]
     [string]$Profile = "",
 
     [string]$Port = "",
@@ -220,7 +220,8 @@ function Invoke-FlashProfile($Esp, $SelectedPort, $SelectedProfile) {
         @{ Id = "ov5640-diagnostic"; Label = "OV5640 Camera Diagnostic (FPC somente, sem TFT)" },
         @{ Id = "ov5640-tft-live";   Label = "OV5640 TFT Live View (Câmera + TFT nos GPIOs livres 21/47/41/42)" },
         @{ Id = "ov5640-wifi";       Label = "OV5640 Wi-Fi Camera (Servidor MJPEG 192.168.4.1, sem TFT)" },
-        @{ Id = "ili9341-tof";       Label = "ILI9341 Standard + Sensor VL53L0X/VL53L1X (Auto-Detect I2C GPIO1/2)" }
+        @{ Id = "ili9341-tof";        Label = "ILI9341 Standard + Sensor VL53L0X/VL53L1X (Auto-Detect I2C GPIO1/2)" },
+        @{ Id = "ili9341-tof-smiley"; Label = "ILI9341 Standard + Sensor VL53L0X/VL53L1X + Smiley (Rosto de robô animado)" }
     )
 
     if (-not $SelectedProfile) {

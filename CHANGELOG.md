@@ -4,6 +4,15 @@ Todas as alterações relevantes deste projeto serão documentadas neste arquivo
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e este projeto adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.3.0] - 2026-12-03
+
+### Adicionado
+- **Perfil 10 (`ili9341-tof-smiley` — `10. ILI9341 Standard + Sensor VL53L0X/VL53L1X + Smiley`):**
+  - Personagem original de rosto de robô amarelo desenhado com primitivas `Adafruit_GFX` sobre fundo preto (sem depender de emojis Unicode, sem flickering).
+  - Estado de espera: expressão séria/simpática com piscada suave a cada ~3,4 s e texto branco **`Estou sozinho`**.
+  - Estado de presença (`<= 60 cm`, histerese `65 cm` + filtro de mediana): sorriso alegre, bochechas rosadas, olhos expressivos, mãozinha acenando animada e destaque **`OIeeee`**.
+  - Autodetecção automática de `VL53L0X` / `VL53L1X` via I²C (`GPIO1`/`GPIO2`, `0x29`), preservando integralmente a pinagem e os perfis 1 a 9.
+
 ## [2.2.0] - 2026-12-03
 
 ### Corrigido / Reconstruído

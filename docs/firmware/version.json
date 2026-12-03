@@ -1,10 +1,10 @@
 {
   "project": "ESP32-S3-N16R8-TFT-Tester",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "chip_family": "ESP32-S3",
   "flash_size": "16MB",
   "psram": "8MB OPI",
-  "generated_at_utc": "2026-12-03T19:31:48Z",
+  "generated_at_utc": "2026-12-03T20:57:32Z",
   "profiles": {
     "standard": {
       "id": "standard",
@@ -363,6 +363,46 @@
         "firmware-merged.bin": {
           "size_bytes": 434432,
           "sha256": "2983d3366344ac0c8463a865162ec8d716e7616258afc8e0ac020a4d899c346d"
+        }
+      }
+    },
+    "ili9341-tof-smiley": {
+      "id": "ili9341-tof-smiley",
+      "name": "ILI9341 + VL53L0X/VL53L1X + Smiley",
+      "driver": "ILI9341 + VL53L0X/VL53L1X",
+      "spi_mhz": "10",
+      "manifest": "ili9341-tof-smiley/manifest.json",
+      "merged_bin": "ili9341-tof-smiley/firmware-merged.bin",
+      "merged_size_bytes": 431616,
+      "merged_sha256": "ccd2c68f8c4ec0b0f30dba20c41a282622a048d37ed1701f6402a16a0f42f6c7",
+      "firmware_size_bytes": 366080,
+      "firmware_sha256": "f75bd2c2418a2a51af1850c79f9db58a31046adc3fc82e3e451b0c5b2e509348",
+      "offsets": {
+        "bootloader.bin": "0x0",
+        "partitions.bin": "0x8000",
+        "boot_app0.bin": "0xe000",
+        "firmware.bin": "0x10000"
+      },
+      "files": {
+        "bootloader.bin": {
+          "size_bytes": 20096,
+          "sha256": "57be7946f0ada18ae40cb1fa1e6794ac903bd97ccc0de06e0291fd2a93431e84"
+        },
+        "partitions.bin": {
+          "size_bytes": 3072,
+          "sha256": "bd0f7954aca2ef7d925ee21aaa1f3dc8822d1d6ce5cbbd26a135e5886bfff6ce"
+        },
+        "boot_app0.bin": {
+          "size_bytes": 8192,
+          "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+        },
+        "firmware.bin": {
+          "size_bytes": 366080,
+          "sha256": "f75bd2c2418a2a51af1850c79f9db58a31046adc3fc82e3e451b0c5b2e509348"
+        },
+        "firmware-merged.bin": {
+          "size_bytes": 431616,
+          "sha256": "ccd2c68f8c4ec0b0f30dba20c41a282622a048d37ed1701f6402a16a0f42f6c7"
         }
       }
     }

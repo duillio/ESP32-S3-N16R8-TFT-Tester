@@ -78,9 +78,9 @@
       </div>
 
       <div class="card">
-        <h3 style="margin:0 0 6px;">Selecionar Perfil de Firmware (9 disponíveis)</h3>
+        <h3 style="margin:0 0 6px;">Selecionar Perfil de Firmware (10 disponíveis)</h3>
         <p class="muted" style="margin:0; font-size:0.84rem;">
-          Perfis 1–5 e 9 preservam a pinagem TFT original (GPIO9–14). Perfis 6–8 utilizam a câmera <strong>OV5640 no conector FPC</strong>.
+          Perfis 1–5, 9 e 10 preservam a pinagem TFT original (GPIO9–14). Perfis 6–8 utilizam a câmera <strong>OV5640 no conector FPC</strong>.
         </p>
 
         <div class="profile-list" id="profileList" role="radiogroup" aria-label="Perfis de Firmware">
@@ -149,8 +149,16 @@
           <label class="profile-option" data-profile="ili9341-tof">
             <input type="radio" name="profile" value="ili9341-tof" />
             <div class="profile-meta">
-              <strong>9. ILI9341 Standard + Sensor VL53L0X/VL53L1X <span class="badge badge-green">NOVO • ToF AUTO</span></strong>
+              <strong>9. ILI9341 Standard + Sensor VL53L0X/VL53L1X <span class="badge">ToF AUTO</span></strong>
               <span>Dashboard de distância em tempo real, detecção de presença (60 cm) e autodetecção VL53L0X/VL53L1X via I²C (GPIO1/2).</span>
+            </div>
+          </label>
+
+          <label class="profile-option" data-profile="ili9341-tof-smiley">
+            <input type="radio" name="profile" value="ili9341-tof-smiley" />
+            <div class="profile-meta">
+              <strong>10. ILI9341 Standard + Sensor VL53L0X/VL53L1X + Smiley <span class="badge badge-green">NOVO • ROBÔ</span></strong>
+              <span>Rosto amigável animado: "Estou sozinho" em espera e "OIeeee" com sorriso e aceno ao aproximar!</span>
             </div>
           </label>
         </div>

@@ -30,6 +30,13 @@ void tofModeLoop();
 void setup() { tofModeSetup(); }
 void loop()  { tofModeLoop();  }
 
+#elif defined(FIRMWARE_MODE_TOF_SMILEY) && FIRMWARE_MODE_TOF_SMILEY
+void tofSmileySetup();
+void tofSmileyLoop();
+
+void setup() { tofSmileySetup(); }
+void loop()  { tofSmileyLoop();  }
+
 #else
 // Default mode: TFT Diagnostic Suite (original 5 profiles, pinout preserved)
 #include "hardware_diagnostics.h"

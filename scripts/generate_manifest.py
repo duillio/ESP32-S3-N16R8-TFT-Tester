@@ -65,6 +65,12 @@ PROFILES: Dict[str, Dict[str, str]] = {
         "driver": "ILI9341 + VL53L0X/VL53L1X",
         "spi_mhz": "10",
     },
+    "ili9341-tof-smiley": {
+        "name": "ESP32-S3 Smiley — ILI9341 + VL53L0X/VL53L1X Robot Face",
+        "short_name": "ILI9341 + VL53L0X/VL53L1X + Smiley",
+        "driver": "ILI9341 + VL53L0X/VL53L1X",
+        "spi_mhz": "10",
+    },
 }
 
 
