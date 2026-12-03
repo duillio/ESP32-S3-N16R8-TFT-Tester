@@ -4,7 +4,7 @@
   "chip_family": "ESP32-S3",
   "flash_size": "16MB",
   "psram": "8MB OPI",
-  "generated_at_utc": "2026-12-03T18:37:30Z",
+  "generated_at_utc": "2026-12-03T19:08:40Z",
   "profiles": {
     "standard": {
       "id": "standard",
@@ -323,6 +323,46 @@
         "firmware-merged.bin": {
           "size_bytes": 1134688,
           "sha256": "ec091af694f35759cf9f189ebefcc65e776cd8839091141306d4b1c2e87fddb2"
+        }
+      }
+    },
+    "ili9341-tof": {
+      "id": "ili9341-tof",
+      "name": "ILI9341 + VL53L0X/VL53L1X",
+      "driver": "ILI9341 + VL53L0X/VL53L1X",
+      "spi_mhz": "10",
+      "manifest": "ili9341-tof/manifest.json",
+      "merged_bin": "ili9341-tof/firmware-merged.bin",
+      "merged_size_bytes": 440864,
+      "merged_sha256": "5227d04959850dc68338c9129eddbe7238af4cbfdce7d5fe499cda8005253345",
+      "firmware_size_bytes": 375328,
+      "firmware_sha256": "372c1789ca6ef21bc1cf40bd8fe48dc991e08849d076f13bd47b880beab499ee",
+      "offsets": {
+        "bootloader.bin": "0x0",
+        "partitions.bin": "0x8000",
+        "boot_app0.bin": "0xe000",
+        "firmware.bin": "0x10000"
+      },
+      "files": {
+        "bootloader.bin": {
+          "size_bytes": 20096,
+          "sha256": "57be7946f0ada18ae40cb1fa1e6794ac903bd97ccc0de06e0291fd2a93431e84"
+        },
+        "partitions.bin": {
+          "size_bytes": 3072,
+          "sha256": "bd0f7954aca2ef7d925ee21aaa1f3dc8822d1d6ce5cbbd26a135e5886bfff6ce"
+        },
+        "boot_app0.bin": {
+          "size_bytes": 8192,
+          "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+        },
+        "firmware.bin": {
+          "size_bytes": 375328,
+          "sha256": "372c1789ca6ef21bc1cf40bd8fe48dc991e08849d076f13bd47b880beab499ee"
+        },
+        "firmware-merged.bin": {
+          "size_bytes": 440864,
+          "sha256": "5227d04959850dc68338c9129eddbe7238af4cbfdce7d5fe499cda8005253345"
         }
       }
     }

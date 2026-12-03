@@ -23,6 +23,13 @@ void cameraWifiLoop();
 void setup() { cameraWifiSetup(); }
 void loop()  { cameraWifiLoop();  }
 
+#elif defined(FIRMWARE_MODE_TOF) && FIRMWARE_MODE_TOF
+void tofModeSetup();
+void tofModeLoop();
+
+void setup() { tofModeSetup(); }
+void loop()  { tofModeLoop();  }
+
 #else
 // Default mode: TFT Diagnostic Suite (original 5 profiles, pinout preserved)
 #include "hardware_diagnostics.h"

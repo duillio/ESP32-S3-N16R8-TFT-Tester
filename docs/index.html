@@ -78,9 +78,9 @@
       </div>
 
       <div class="card">
-        <h3 style="margin:0 0 6px;">Selecionar Perfil de Firmware (8 disponíveis)</h3>
+        <h3 style="margin:0 0 6px;">Selecionar Perfil de Firmware (9 disponíveis)</h3>
         <p class="muted" style="margin:0; font-size:0.84rem;">
-          Perfis 1–5 preservam a pinagem TFT original. Perfis 6–8 utilizam a câmera <strong>OV5640 no conector FPC</strong>.
+          Perfis 1–5 e 9 preservam a pinagem TFT original (GPIO9–14). Perfis 6–8 utilizam a câmera <strong>OV5640 no conector FPC</strong>.
         </p>
 
         <div class="profile-list" id="profileList" role="radiogroup" aria-label="Perfis de Firmware">
@@ -139,8 +139,18 @@
           <label class="profile-option" data-profile="ov5640-wifi">
             <input type="radio" name="profile" value="ov5640-wifi" />
             <div class="profile-meta">
-              <strong>8. OV5640 Wi-Fi Camera <span class="badge">NOVO • MJPEG</span></strong>
+              <strong>8. OV5640 Wi-Fi Camera <span class="badge">MJPEG</span></strong>
               <span>Servidor web local (192.168.4.1), stream MJPEG e captura de fotos.</span>
+            </div>
+          </label>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:6px 0;" />
+
+          <label class="profile-option" data-profile="ili9341-tof">
+            <input type="radio" name="profile" value="ili9341-tof" />
+            <div class="profile-meta">
+              <strong>9. ILI9341 Standard + Sensor VL53L0X/VL53L1X <span class="badge badge-green">NOVO • ToF AUTO</span></strong>
+              <span>Dashboard de distância em tempo real, detecção de presença (60 cm) e autodetecção VL53L0X/VL53L1X via I²C (GPIO1/2).</span>
             </div>
           </label>
         </div>

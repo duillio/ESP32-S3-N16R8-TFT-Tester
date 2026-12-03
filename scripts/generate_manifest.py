@@ -59,6 +59,12 @@ PROFILES: Dict[str, Dict[str, str]] = {
         "driver": "OV5640 + Wi-Fi AP/STA",
         "spi_mhz": "N/A (No TFT)",
     },
+    "ili9341-tof": {
+        "name": "ESP32-S3 ToF — ILI9341 Standard + VL53L0X/VL53L1X Auto-Detect",
+        "short_name": "ILI9341 + VL53L0X/VL53L1X",
+        "driver": "ILI9341 + VL53L0X/VL53L1X",
+        "spi_mhz": "10",
+    },
 }
 
 

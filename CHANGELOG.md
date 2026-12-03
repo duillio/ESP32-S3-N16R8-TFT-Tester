@@ -4,6 +4,14 @@ Todas as alterações relevantes deste projeto serão documentadas neste arquivo
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e este projeto adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.1.0] - 2026-12-03
+
+### Adicionado
+- **Perfil 9 (`ili9341-tof` — `9. ILI9341 Standard + Sensor VL53L0X/VL53L1X`):**
+  - Firmware independente de medição de distância e detecção de presença com autodetecção automática via registradores oficiais STMicroelectronics (`0xC0/0xC1 = 0xEE/0xAA` para `VL53L0X` até 200 cm; `0x010F..0x0110 = 0xEACC` para `VL53L1X` até 400 cm) no barramento I²C (`SDA=GPIO1`, `SCL=GPIO2`, `0x29`, 100 kHz).
+  - Dashboard escuro 240×320 em modo retrato com tela de boot de 8 etapas reais, cabeçalho com LED de status e modelo identificado, velocímetro semicircular animado sem flickering (`GFXcanvas16` off-screen sprite), card de presença com histerese (`<= 60 cm` detectada / `> 65 cm` ausente) e filtro de mediana de 5 amostras, grade 2×2 de metadados e reconexão automática a cada 3 segundos.
+  - Integração completa na WebFlash, `README.md` e `scripts/flash_firmware.ps1`, preservando integralmente os 8 perfis anteriores.
+
 ## [2.0.0] - 2026-12-02
 
 ### Adicionado

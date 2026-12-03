@@ -65,12 +65,21 @@
     },
     "ov5640-wifi": {
       title: "8. OV5640 Wi-Fi Camera (MJPEG + Fotos)",
-      category: "NOVO • SERVIDOR WEB LOCAL",
+      category: "SERVIDOR WEB LOCAL",
       desc: "Cria a rede Wi-Fi 'ESP32-S3-OV5640-CAM' (senha 12345678) com servidor web em http://192.168.4.1/ para streaming MJPEG ao vivo, captura de fotos .JPG e ajustes de resolução/qualidade.",
       pins: "FPC Interno da câmera (Display TFT NÃO é necessário).",
       reqs: "ESP32-S3-CAM N16R8 (8 MB PSRAM) + OV5640 no cabo flat FPC.",
       install: "Instale, conecte seu PC/celular no Wi-Fi 'ESP32-S3-OV5640-CAM' e abra http://192.168.4.1/ (ou use 'wifi SSID SENHA' no Serial).",
       warning: "CONFLITO DE GPIO: desconecte os jumpers do TFT nos pinos GPIO9–13 para garantir sinal limpo na OV5640."
+    },
+    "ili9341-tof": {
+      title: "9. ILI9341 Standard + Sensor VL53L0X/VL53L1X",
+      category: "NOVO • INSTRUMENTO ToF COM AUTODETECÇÃO",
+      desc: "Firmware com dashboard de distância em tempo real (240×320 retrato), velocímetro semicircular animado, detecção de presença com histerese (60/65 cm) e identificação automática via registradores ST (VL53L0X 0xEE / VL53L1X 0xEACC).",
+      pins: "TFT original (CS=10, DC=9, RST=14, MOSI=11, SCK=12, MISO=13) + ToF I²C: VIN=3V3, GND=GND, SDA=GPIO1, SCL=GPIO2 (0x29, 100 kHz). Manter GPIO1/XSHUT do módulo ToF desconectados.",
+      reqs: "ESP32-S3 N16R8 + Display TFT ILI9341 + Sensor ToF ST VL53L0X (até 200 cm) ou VL53L1X (até 400 cm) em 3,3 V.",
+      install: "Conecte o sensor ToF em 3V3, GND, SDA=GPIO1 e SCL=GPIO2 (sem alterar os jumpers do TFT), instale e reinicie.",
+      warning: "Sem conflito com a pinagem original do TFT! Caso o sensor esteja desconectado, o firmware exibe erro e tenta reconectar automaticamente a cada 3 segundos sem travar."
     }
   };
 

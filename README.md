@@ -95,7 +95,24 @@ Todos os perfis preservam exatamente esta pinagem, evitando pinos reservados à 
 | `full-diagnostic` | `ILI9341` | 10 MHz | Diagnóstico completo com sondagem de Touch e microSD |
 | `ov5640-diagnostic` | `OV5640` | N/A | **Novo** — Validação da câmera FPC via SCCB/PID + PSRAM (sem TFT) |
 | `ov5640-tft-live` | `OV5640 + ILI9341` | 40 MHz | **Novo** — Câmera ao vivo no TFT 2,4" (320×240, HUD/FPS, GPIOs livres) |
-| `ov5640-wifi` | `OV5640 + Wi-Fi` | N/A | **Novo** — Servidor MJPEG local (`192.168.4.1`) + fotos `.JPG` |
+| `ov5640-wifi` | `OV5640 + Wi-Fi` | N/A | Servidor MJPEG local (`192.168.4.1`) + fotos `.JPG` |
+| `ili9341-tof` | `ILI9341 + VL53L0X/VL53L1X` | 10 MHz | **Novo** — Dashboard ToF (240×320 retrato), presença 60/65 cm e autodetecção I²C |
+
+### Pinagem do Sensor ToF VL53L0X / VL53L1X (Perfil 9 — `ili9341-tof`)
+
+Mantém **100% da pinagem original do display TFT** (`CS=10`, `DC=9`, `RST=14`, `MOSI=11`, `SCK=12`, `MISO=13`) e adiciona apenas 4 fios I²C (3,3 V):
+
+| Sensor ToF | ESP32-S3 | Observação |
+|---|---|---|
+| `VIN` | `3V3` | Alimentação 3,3 V compartilhada |
+| `GND` | `GND` | Terra comum |
+| `SDA` | `GPIO1` | Barramento I²C (100 kHz, endereço `0x29`) |
+| `SCL` | `GPIO2` | Barramento I²C |
+| `GPIO1` / `XSHUT` | *Não conectado* | Manter desconectados |
+
+- **Identificação automática via registradores oficiais ST (não apenas endereço `0x29`):**
+  - **VL53L0X (até 200 cm):** leitura de 8 bits nos registradores `0xC0` (`0xEE`) e `0xC1` (`0xAA`).
+  - **VL53L1X (até 400 cm):** leitura de 16 bits nos registradores `0x010F..0x0110` (`0xEACC`).
 
 ### Conector FPC da Câmera OV5640 e Resolução de Conflitos de GPIO
 
