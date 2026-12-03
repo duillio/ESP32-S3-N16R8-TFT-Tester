@@ -53,18 +53,48 @@ bool responsiveDelay(uint32_t ms) {
 
 static void applyMadctlColorOrder() {
     uint8_t madctl = 0x00;
-    // Rotation bits for ILI9341 / ST7789
+    // Rotation bits matching Adafruit_ILI9341::setRotation()
     switch (gDiagState.currentRotation & 0x03) {
-        case 0: madctl = 0x40; break; // Portrait
-        case 1: madctl = 0x20; break; // Landscape
-        case 2: madctl = 0x80; break; // Portrait 180
-        case 3: madctl = 0xE0; break; // Landscape 270
+        case 0: madctl = 0x40; break; // Portrait (MX)       -> 240x320
+        case 1: madctl = 0x20; break; // Landscape (MV)      -> 320x240
+        case 2: madctl = 0x80; break; // Portrait 180 (MY)   -> 240x320
+        case 3: madctl = 0xE0; break; // Landscape 270 (MX|MY|MV) -> 320x240
     }
     if (gDiagState.bgrMode) {
         madctl |= 0x08; // BGR bit
     }
-    deselectAllSpiChipSelects();
     gDisplay.sendCommand(0x36, &madctl, 1);
+}
+
+static void syncControllerFullWindow() {
+    // Explicitly program CASET (0x2A) and PASET (0x2B) to match logical width/height,
+    // ensuring hardware address bounds are always in sync after reset or rotation.
+    uint16_t maxX = (uint16_t)(gDisplay.width() - 1);
+    uint16_t maxY = (uint16_t)(gDisplay.height() - 1);
+    uint8_t colData[4] = { 0x00, 0x00, (uint8_t)(maxX >> 8), (uint8_t)(maxX & 0xFF) };
+    uint8_t rowData[4] = { 0x00, 0x00, (uint8_t)(maxY >> 8), (uint8_t)(maxY & 0xFF) };
+    gDisplay.sendCommand(0x2A, colData, 4);
+    gDisplay.sendCommand(0x2B, rowData, 4);
+}
+
+static void applyIli9341DisplaySanityRegs() {
+    // Fix Adafruit_ILI9341::begin() sending 1 byte instead of 2 bytes to VSCRSADD (0x37)
+    // and ensure Normal Display Mode (0x13), RGB565 (0x3A=0x55), and full 320-line scroll area.
+    const uint8_t pixFmt = 0x55;
+    gDisplay.sendCommand(0x3A, &pixFmt, 1);
+
+    // VSCRDEF (0x33): TFA=0, VSA=320 (0x0140), BFA=0
+    const uint8_t vscrDef[6] = { 0x00, 0x00, 0x01, 0x40, 0x00, 0x00 };
+    gDisplay.sendCommand(0x33, vscrDef, 6);
+
+    // VSCRSADD (0x37): 2-byte vertical scroll start address = 0
+    const uint8_t vscrAdd[2] = { 0x00, 0x00 };
+    gDisplay.sendCommand(0x37, vscrAdd, 2);
+
+    // NORON (0x13): Normal Display Mode On (disables any partial-area windowing)
+    gDisplay.sendCommand(0x13);
+    // DISPON (0x29): Ensure display output is enabled
+    gDisplay.sendCommand(0x29);
 }
 
 bool initDisplayController(bool altSequence) {
@@ -85,14 +115,27 @@ bool initDisplayController(bool altSequence) {
     Serial.printf("[TFT] Initializing ILI9341 (%dx%d) @ %lu Hz...\n",
                   TFT_WIDTH, TFT_HEIGHT, (unsigned long)gDiagState.spiFrequencyHz);
     gDisplay.begin(gDiagState.spiFrequencyHz);
+    // Re-bind explicit FSPI pins (ss=-1) in case Adafruit_SPITFT::initSPI() called SPI.begin()
+    gTftSpi.begin(TFT_SCLK, TFT_MISO, TFT_MOSI, -1);
+    applyIli9341DisplaySanityRegs();
 #endif
 
     delay(TFT_INIT_DELAY_MS);
+
+    // Clear the full native 240x320 GRAM in portrait (rotation 0) first so no power-on
+    // static remains in any bottom/edge rows before switching to landscape.
+    gDiagState.currentRotation = 0;
+    gDisplay.setRotation(0);
+    applyMadctlColorOrder();
+    syncControllerFullWindow();
+    gDisplay.fillScreen(C_BLACK);
+
+    // Switch to active landscape orientation (320x240)
+    gDiagState.currentRotation = 1;
     gDisplay.setRotation(gDiagState.currentRotation);
     gDisplay.invertDisplay(gDiagState.invertColors);
-    if (!gDiagState.bgrMode) {
-        applyMadctlColorOrder();
-    }
+    applyMadctlColorOrder();
+    syncControllerFullWindow();
 
     gDiagState.initSent = true;
     Serial.println("[TFT] Initialization sequence sent");
@@ -100,12 +143,14 @@ bool initDisplayController(bool altSequence) {
     // Attempt optional MISO register read (never fails if MISO is unconnected)
     probeControllerRegisters();
 
-    // Re-apply rotation & inversion after raw register probing
+    // Re-apply sanity regs, rotation, inversion, MADCTL, and address window after probing
+#if !(defined(DRIVER_ST7789) && DRIVER_ST7789)
+    applyIli9341DisplaySanityRegs();
+#endif
     gDisplay.setRotation(gDiagState.currentRotation);
     gDisplay.invertDisplay(gDiagState.invertColors);
-    if (!gDiagState.bgrMode) {
-        applyMadctlColorOrder();
-    }
+    applyMadctlColorOrder();
+    syncControllerFullWindow();
 
     Serial.println("[STATUS] Awaiting visual confirmation");
     return true;
@@ -133,9 +178,8 @@ void setDisplayBgrMode(bool bgr) {
 void setDisplayRotation(uint8_t rot) {
     gDiagState.currentRotation = rot & 0x03;
     gDisplay.setRotation(gDiagState.currentRotation);
-    if (!gDiagState.bgrMode) {
-        applyMadctlColorOrder();
-    }
+    applyMadctlColorOrder();
+    syncControllerFullWindow();
     Serial.printf("[TFT] Rotation set to %d deg (%dx%d)\n",
                   gDiagState.currentRotation * 90,
                   gDisplay.width(), gDisplay.height());
@@ -163,8 +207,7 @@ void runTest01Initialization() {
     printPinMapping();
     initDisplayController(false);
 
-    gDisplay.setRotation(1);
-    gDiagState.currentRotation = 1;
+    setDisplayRotation(1);
     gDisplay.fillScreen(C_DARK_BG);
     gDisplay.drawRect(4, 4, gDisplay.width() - 8, gDisplay.height() - 8, C_ACCENT);
 
@@ -194,7 +237,7 @@ void runTest01Initialization() {
 // TEST 02 — Solid Colors
 // ----------------------------------------------------------------------------
 void showSolidColorScreen(uint16_t color, const char* name, uint16_t textColor) {
-    deselectAllSpiChipSelects();
+    syncControllerFullWindow();
     uint32_t t0 = millis();
     gDisplay.fillScreen(color);
     gDiagState.lastFillTimeMs = millis() - t0;
@@ -211,8 +254,7 @@ void showSolidColorScreen(uint16_t color, const char* name, uint16_t textColor) 
 
 void runTest02SolidColors() {
     Serial.println("[TEST 02] Solid Colors (2s each)");
-    gDisplay.setRotation(1);
-    gDiagState.currentRotation = 1;
+    setDisplayRotation(1);
 
     struct ColorEntry {
         uint16_t color;
@@ -240,8 +282,7 @@ void runTest02SolidColors() {
 
 void showRgbQuickTest() {
     Serial.println("[TEST] Rendering RGB quick check");
-    gDisplay.setRotation(1);
-    gDiagState.currentRotation = 1;
+    setDisplayRotation(1);
     int16_t w = gDisplay.width();
     int16_t h = gDisplay.height();
     int16_t third = w / 3;
@@ -271,8 +312,7 @@ void showRgbQuickTest() {
 // ----------------------------------------------------------------------------
 void runTest03ColorBars() {
     Serial.println("[TEST 03] Color Bars (RGB/BGR & Inversion Verification)");
-    gDisplay.setRotation(1);
-    gDiagState.currentRotation = 1;
+    setDisplayRotation(1);
 
     int16_t w = gDisplay.width();
     int16_t h = gDisplay.height();
@@ -343,8 +383,7 @@ void runTest03ColorBars() {
 // ----------------------------------------------------------------------------
 void runTest04TextInfo() {
     Serial.println("[TEST 04] Typography & Hardware Metadata");
-    gDisplay.setRotation(1);
-    gDiagState.currentRotation = 1;
+    setDisplayRotation(1);
     gDisplay.fillScreen(C_DARK_BG);
 
     // Header bar
@@ -413,8 +452,7 @@ void runTest04TextInfo() {
 // ----------------------------------------------------------------------------
 void showGradientScreen() {
     Serial.println("[TEST] Rendering RGB gradients");
-    gDisplay.setRotation(1);
-    gDiagState.currentRotation = 1;
+    setDisplayRotation(1);
     int16_t w = gDisplay.width();
     int16_t h = gDisplay.height();
     int16_t bandH = h / 4;
@@ -437,8 +475,7 @@ void showGradientScreen() {
 
 void runTest05GeometricShapes() {
     Serial.println("[TEST 05] Geometric Shapes, Pixel Grid & RGB Gradients");
-    gDisplay.setRotation(1);
-    gDiagState.currentRotation = 1;
+    setDisplayRotation(1);
     gDisplay.fillScreen(C_DARK_BG);
 
     // Subtle pixel grid on background
@@ -539,8 +576,7 @@ void runTest06Rotation() {
 // ----------------------------------------------------------------------------
 void runTest07DeadPixels() {
     Serial.println("[TEST 07] Dead/Stuck Pixel Visual Inspection (requires human eye check)");
-    gDisplay.setRotation(1);
-    gDiagState.currentRotation = 1;
+    setDisplayRotation(1);
     int16_t w = gDisplay.width();
     int16_t h = gDisplay.height();
 
@@ -583,8 +619,7 @@ void runTest07DeadPixels() {
 // ----------------------------------------------------------------------------
 void runTest08AnimationBenchmark() {
     Serial.println("[TEST 08] Animation & SPI Fill Benchmark");
-    gDisplay.setRotation(1);
-    gDiagState.currentRotation = 1;
+    setDisplayRotation(1);
     int16_t w = gDisplay.width();
     int16_t h = gDisplay.height();
 
@@ -690,8 +725,7 @@ static void drawDashboardCard(int16_t x, int16_t y, int16_t w, int16_t h,
 
 void runTest09Dashboard() {
     Serial.println("[TEST 09] Diagnostic Dashboard");
-    gDisplay.setRotation(1);
-    gDiagState.currentRotation = 1;
+    setDisplayRotation(1);
     gDisplay.fillScreen(C_DARK_BG);
 
     // Top bar
@@ -772,8 +806,7 @@ void runTest09Dashboard() {
 }
 
 void showDriverInfoScreen() {
-    gDisplay.setRotation(1);
-    gDiagState.currentRotation = 1;
+    setDisplayRotation(1);
     gDisplay.fillScreen(C_DARK_BG);
     gDisplay.drawRect(4, 4, 312, 232, C_ACCENT);
     drawCenteredText("DRIVER & REGISTER PROBE", 14, 2, C_ACCENT, C_DARK_BG);
