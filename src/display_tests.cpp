@@ -9,6 +9,24 @@
 #if defined(DRIVER_ST7789) && DRIVER_ST7789
 #include <Adafruit_ST7789.h>
 static Adafruit_ST7789 gDisplay(&gTftSpi, TFT_CS, TFT_DC, TFT_RST);
+#elif defined(PANEL_NATIVE_320X240) && PANEL_NATIVE_320X240
+#include <Adafruit_ILI9341.h>
+class Native320x240ILI9341 : public Adafruit_ILI9341 {
+public:
+    using Adafruit_ILI9341::Adafruit_ILI9341;
+    void setRotation(uint8_t m) override {
+        Adafruit_ILI9341::setRotation(m);
+        // Panel has 320x240 active geometry in rot 0/2 (MV=0) and 240x320 in rot 1/3 (MV=1)
+        if ((rotation & 1) == 0) {
+            _width  = 320;
+            _height = 240;
+        } else {
+            _width  = 240;
+            _height = 320;
+        }
+    }
+};
+static Native320x240ILI9341 gDisplay(&gTftSpi, TFT_DC, TFT_CS, TFT_RST);
 #else
 #include <Adafruit_ILI9341.h>
 static Adafruit_ILI9341 gDisplay(&gTftSpi, TFT_DC, TFT_CS, TFT_RST);

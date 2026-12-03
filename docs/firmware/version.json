@@ -4,7 +4,7 @@
   "chip_family": "ESP32-S3",
   "flash_size": "16MB",
   "psram": "8MB OPI",
-  "generated_at_utc": "2026-12-03T18:22:12Z",
+  "generated_at_utc": "2026-12-03T18:37:30Z",
   "profiles": {
     "standard": {
       "id": "standard",
@@ -13,10 +13,10 @@
       "spi_mhz": "10",
       "manifest": "standard/manifest.json",
       "merged_bin": "standard/firmware-merged.bin",
-      "merged_size_bytes": 474640,
-      "merged_sha256": "afd696400ed7bc72621e3e14b7a98313c679c1ebadfa06956d67494d20888db3",
-      "firmware_size_bytes": 409104,
-      "firmware_sha256": "31abba6cfe6766fde8a4c76bd61cae3c52e1f4482baa34e3b148715275962801",
+      "merged_size_bytes": 474832,
+      "merged_sha256": "0a378b20fa4f0f23624846ffb0a883d9b210ae92dced4782d1cdbb78ff5d3388",
+      "firmware_size_bytes": 409296,
+      "firmware_sha256": "b9776e39c1feb5ee3dd79d106c64c66680e2be6112743f8e54d00263b722da85",
       "offsets": {
         "bootloader.bin": "0x0",
         "partitions.bin": "0x8000",
@@ -37,12 +37,12 @@
           "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
         },
         "firmware.bin": {
-          "size_bytes": 409104,
-          "sha256": "31abba6cfe6766fde8a4c76bd61cae3c52e1f4482baa34e3b148715275962801"
+          "size_bytes": 409296,
+          "sha256": "b9776e39c1feb5ee3dd79d106c64c66680e2be6112743f8e54d00263b722da85"
         },
         "firmware-merged.bin": {
-          "size_bytes": 474640,
-          "sha256": "afd696400ed7bc72621e3e14b7a98313c679c1ebadfa06956d67494d20888db3"
+          "size_bytes": 474832,
+          "sha256": "0a378b20fa4f0f23624846ffb0a883d9b210ae92dced4782d1cdbb78ff5d3388"
         }
       }
     },
