@@ -511,14 +511,25 @@ void m1TtsTick(void (*serviceCb)()) {
         return;
     }
 
-    Serial.printf("[TTS] Requesting speech from %s\n", gM1Cfg.ttsUrl);
-    HTTPClient http;
-    http.setConnectTimeout(4000);
-    http.setTimeout(15000);
+    String cleanUrl = String(gM1Cfg.ttsUrl);
+    cleanUrl.trim();
+    if (cleanUrl.length() < 8) {
+        Serial.println("[ERROR] TTS URL vazia ou invalida.");
+        snprintf(gTtsStatus, sizeof(gTtsStatus), "INVALID_URL");
+        m1AudioSetVolume(prevVol);
+        m1SmileySetState(gM1Sensor.presence ? MARK1_HAPPY : MARK1_ALONE);
+        return;
+    }
 
-    if (!http.begin(gM1Cfg.ttsUrl)) {
+    Serial.printf("[AUDIO] Requesting speech from %s\n", cleanUrl.c_str());
+    HTTPClient http;
+    http.setConnectTimeout(5000);
+    http.setTimeout(20000);
+
+    if (!http.begin(cleanUrl)) {
+        Serial.printf("[ERROR] http.begin() failed for URL: '%s'\n", cleanUrl.c_str());
         snprintf(gTtsStatus, sizeof(gTtsStatus), "HTTP_BEGIN_FAIL");
-        m1SmileySetState(MARK1_AUDIO_ERROR, "TTS indisponivel");
+        m1SmileySetState(MARK1_AUDIO_ERROR, "URL TTS invalida");
         m1SmileyTick(m1WifiIsConnected(), gM1Sensor.ready);
         delay(1500);
         m1AudioSetVolume(prevVol);
@@ -534,16 +545,18 @@ void m1TtsTick(void (*serviceCb)()) {
 
     int code = http.POST(body);
     if (code == 200) {
+        int len = http.getSize();
+        Serial.printf("[AUDIO] TTS HTTP 200 OK (%d bytes) — playing via MAX98357A...\n", len);
         snprintf(gTtsStatus, sizeof(gTtsStatus), "SPEAKING");
         m1SmileySetState(MARK1_SPEAKING, job.text);
         m1SmileyTick(m1WifiIsConnected(), gM1Sensor.ready);
-        Serial.println("[UI] Speaking animation activated");
 
         Client* stream = http.getStreamPtr();
-        m1AudioStreamWavFromClient(stream, http.getSize(), serviceCb);
+        bool ok = m1AudioStreamWavFromClient(stream, len, serviceCb);
+        Serial.println(ok ? "[SUCCESS] Audio playback completed" : "[WARN] Audio playback interrupted");
         snprintf(gTtsStatus, sizeof(gTtsStatus), "IDLE");
     } else {
-        Serial.printf("[ERR] TTS backend HTTP error: %d\n", code);
+        Serial.printf("[ERROR] TTS backend HTTP error: %d (%s)\n", code, http.errorToString(code).c_str());
         snprintf(gTtsStatus, sizeof(gTtsStatus), "TTS_HTTP_%d", code);
         m1SmileySetState(MARK1_AUDIO_ERROR, "Erro TTS HTTP");
         m1SmileyTick(m1WifiIsConnected(), gM1Sensor.ready);

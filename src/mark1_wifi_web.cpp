@@ -43,7 +43,7 @@ void m1ConfigLoad() {
         if (strlen(gM1Cfg.wifiPass) > 0 && strcmp(gM1Cfg.wifiSsid, "Casa") != 0) {
             gUsingCustomWifi = true;
         }
-        s = p.getString("tts",  gM1Cfg.ttsUrl);     snprintf(gM1Cfg.ttsUrl,    sizeof(gM1Cfg.ttsUrl),    "%s", s.c_str());
+        s = p.getString("tts",  gM1Cfg.ttsUrl);     s.trim(); snprintf(gM1Cfg.ttsUrl, sizeof(gM1Cfg.ttsUrl), "%s", s.c_str());
         s = p.getString("voice",gM1Cfg.voice);      snprintf(gM1Cfg.voice,     sizeof(gM1Cfg.voice),     "%s", s.c_str());
         s = p.getString("greet",gM1Cfg.greetText);  snprintf(gM1Cfg.greetText, sizeof(gM1Cfg.greetText), "%s", s.c_str());
         s = p.getString("token","");                snprintf(gM1Cfg.apiToken,  sizeof(gM1Cfg.apiToken),  "%s", s.c_str());
@@ -133,6 +133,23 @@ static String m1EscJson(const char* s) {
     return out;
 }
 
+static void m1SerialPrintlnSafe(const String& s) {
+    // ESP32-S3 native USB CDC has a 256-byte TX buffer; chunk to 64 bytes so JSON never truncates
+    const char* p = s.c_str();
+    size_t len = s.length();
+    size_t off = 0;
+    while (off < len) {
+        size_t chunk = (len - off > 64) ? 64 : (len - off);
+        Serial.write((const uint8_t*)(p + off), chunk);
+        Serial.flush();
+        delay(3);
+        off += chunk;
+    }
+    Serial.write('\n');
+    Serial.flush();
+    delay(2);
+}
+
 static void m1EmitSysInfoJson(const String& reqId) {
     String j = "{\"event\":\"sys.info\"";
     if (reqId.length() > 0) j += ",\"request_id\":\"" + m1EscJson(reqId.c_str()) + "\"";
@@ -141,7 +158,7 @@ static void m1EmitSysInfoJson(const String& reqId) {
     j += ",\"version\":\"" FIRMWARE_VERSION "\"";
     j += ",\"board\":\"ESP32-S3 N16R8\"";
     j += ",\"wifi\":true,\"wifi_config\":true,\"audio\":true,\"tof\":true}";
-    Serial.println(j);
+    m1SerialPrintlnSafe(j);
 }
 
 static void m1EmitWifiStatusJson(const String& reqId, const char* msg = nullptr) {
@@ -178,7 +195,7 @@ static void m1EmitWifiStatusJson(const String& reqId, const char* msg = nullptr)
     j += ",\"using_custom\":" + String(gUsingCustomWifi ? "true" : "false");
     if (msg && msg[0]) j += ",\"message\":\"" + m1EscJson(msg) + "\"";
     j += "}";
-    Serial.println(j);
+    m1SerialPrintlnSafe(j);
 }
 
 static void m1StartStaConnect(const char* ssid, const char* pass, const String& reqId) {
@@ -240,7 +257,7 @@ void m1WifiTick() {
                 j += ",\"secure\":" + String(sec ? "true" : "false") + "}";
             }
             j += "]}";
-            Serial.println(j);
+            m1SerialPrintlnSafe(j);
             WiFi.scanDelete();
             gScanPending = false;
             gScanReqId = "";
@@ -655,8 +672,11 @@ void m1WebInit() {
         if (!checkApiAuth()) return;
         String b = gServer.arg("plain");
         String s; float f; bool fl;
-        if (jsonGetString(b, "tts_url", s) && s.length() < sizeof(gM1Cfg.ttsUrl))
-            snprintf(gM1Cfg.ttsUrl, sizeof(gM1Cfg.ttsUrl), "%s", s.c_str());
+        if (jsonGetString(b, "tts_url", s)) {
+            s.trim();
+            if (s.length() < sizeof(gM1Cfg.ttsUrl))
+                snprintf(gM1Cfg.ttsUrl, sizeof(gM1Cfg.ttsUrl), "%s", s.c_str());
+        }
         if (jsonGetString(b, "voice", s) && s.length() < sizeof(gM1Cfg.voice))
             snprintf(gM1Cfg.voice, sizeof(gM1Cfg.voice), "%s", s.c_str());
         if (jsonGetString(b, "greet_text", s) && s.length() < sizeof(gM1Cfg.greetText))

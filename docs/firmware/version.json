@@ -1,10 +1,10 @@
 {
   "project": "ESP32-S3-N16R8-TFT-Tester",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "chip_family": "ESP32-S3",
   "flash_size": "16MB",
   "psram": "8MB OPI",
-  "generated_at_utc": "2026-12-04T16:02:14Z",
+  "generated_at_utc": "2026-12-04T16:56:56Z",
   "profiles": {
     "standard": {
       "id": "standard",
@@ -413,10 +413,10 @@
       "spi_mhz": "10",
       "manifest": "ili9341-mark1-voice/manifest.json",
       "merged_bin": "ili9341-mark1-voice/firmware-merged.bin",
-      "merged_size_bytes": 1338208,
-      "merged_sha256": "651add14ffe31bcdfc256990dedb8a4e72147fa1f772b20c35005de2098c7385",
-      "firmware_size_bytes": 1272672,
-      "firmware_sha256": "9f9a7d148a66eea2aab61dcff444c78507a45407200f415a12ea292f902d9ee1",
+      "merged_size_bytes": 1339184,
+      "merged_sha256": "34a312a0cb31d6ee91d5416a225af89d73f064a91ef22e72b5cb84793dc5b9f9",
+      "firmware_size_bytes": 1273648,
+      "firmware_sha256": "e7c67e3a32e9bfb75773f13a912f997a6e6c70d6bfb105bdbbd9e1a8ff4b4271",
       "offsets": {
         "bootloader.bin": "0x0",
         "partitions.bin": "0x8000",
@@ -437,12 +437,12 @@
           "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
         },
         "firmware.bin": {
-          "size_bytes": 1272672,
-          "sha256": "9f9a7d148a66eea2aab61dcff444c78507a45407200f415a12ea292f902d9ee1"
+          "size_bytes": 1273648,
+          "sha256": "e7c67e3a32e9bfb75773f13a912f997a6e6c70d6bfb105bdbbd9e1a8ff4b4271"
         },
         "firmware-merged.bin": {
-          "size_bytes": 1338208,
-          "sha256": "651add14ffe31bcdfc256990dedb8a4e72147fa1f772b20c35005de2098c7385"
+          "size_bytes": 1339184,
+          "sha256": "34a312a0cb31d6ee91d5416a225af89d73f064a91ef22e72b5cb84793dc5b9f9"
         }
       }
     }
