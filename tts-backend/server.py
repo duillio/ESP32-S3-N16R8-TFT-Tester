@@ -97,16 +97,16 @@ def _check_auth(request: Request) -> None:
 
 
 def _active_engine() -> str:
-    if TTS_ENGINE == "piper":
-        return "piper"
-    if TTS_ENGINE == "edge":
-        return "edge"
+    if TTS_ENGINE in ("piper", "edge", "gtts"):
+        return TTS_ENGINE
     if PIPER_MODEL and Path(PIPER_MODEL).exists() and shutil.which(PIPER_BIN):
         return "piper"
     return "edge"
 
 
-def _normalize_wav_with_ffmpeg(input_bytes: bytes, input_fmt: str, sample_rate: int) -> bytes:
+def _normalize_wav_with_ffmpeg(
+    input_bytes: bytes, input_fmt: str, sample_rate: int, tempo: float = 1.0
+) -> bytes:
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         raise RuntimeError(
@@ -121,6 +121,11 @@ def _normalize_wav_with_ffmpeg(input_bytes: bytes, input_fmt: str, sample_rate: 
         input_fmt,
         "-i",
         "pipe:0",
+    ]
+    if abs(tempo - 1.0) > 0.03:
+        clamped = max(0.5, min(2.0, tempo))
+        cmd.extend(["-filter:a", f"atempo={clamped:.2f}"])
+    cmd.extend([
         "-ac",
         "1",
         "-ar",
@@ -130,12 +135,27 @@ def _normalize_wav_with_ffmpeg(input_bytes: bytes, input_fmt: str, sample_rate: 
         "-f",
         "wav",
         "pipe:1",
-    ]
+    ])
     proc = subprocess.run(cmd, input=input_bytes, capture_output=True, timeout=25)
     if proc.returncode != 0 or len(proc.stdout) < 44:
         err = proc.stderr.decode("utf-8", errors="ignore").strip()
         raise RuntimeError(f"ffmpeg falhou: {err}")
     return proc.stdout
+
+
+def _synthesize_gtts(text: str, speed: float, sample_rate: int) -> bytes:
+    try:
+        from gtts import gTTS
+    except ImportError as exc:
+        raise RuntimeError("Biblioteca gTTS nao instalada. Execute: pip install gTTS") from exc
+
+    buf = io.BytesIO()
+    tts = gTTS(text=text, lang="pt", tld="com.br", slow=False)
+    tts.write_to_fp(buf)
+    mp3_bytes = buf.getvalue()
+    if len(mp3_bytes) < 128:
+        raise RuntimeError("gTTS retornou audio vazio.")
+    return _normalize_wav_with_ffmpeg(mp3_bytes, "mp3", sample_rate, tempo=speed)
 
 
 def _synthesize_piper(text: str, speed: float, sample_rate: int) -> bytes:
@@ -247,21 +267,33 @@ async def synthesize_tts(payload: TTSRequest, request: Request) -> Response:
     cache_file = CACHE_DIR / f"{cache_key}.wav"
 
     t0 = time.perf_counter()
+    used_engine = engine
     if cache_file.exists():
         wav_bytes = cache_file.read_bytes()
         cache_hit = True
     else:
         cache_hit = False
+        loop = asyncio.get_running_loop()
         try:
             if engine == "piper":
-                loop = asyncio.get_running_loop()
                 wav_bytes = await loop.run_in_executor(
                     None, _synthesize_piper, clean_text, payload.speed, sr
                 )
+            elif engine == "gtts":
+                wav_bytes = await loop.run_in_executor(
+                    None, _synthesize_gtts, clean_text, payload.speed, sr
+                )
             else:
-                wav_bytes = await _synthesize_edge(clean_text, payload.voice, payload.speed, sr)
+                try:
+                    wav_bytes = await _synthesize_edge(clean_text, payload.voice, payload.speed, sr)
+                except Exception:
+                    # Cloud/GCP IPs may be rejected by Bing WS (403); fallback cleanly to gTTS pt-BR
+                    used_engine = "gtts"
+                    wav_bytes = await loop.run_in_executor(
+                        None, _synthesize_gtts, clean_text, payload.speed, sr
+                    )
         except Exception as exc:
-            raise HTTPException(status_code=502, detail=f"Erro na sintese TTS ({engine}): {exc}") from exc
+            raise HTTPException(status_code=502, detail=f"Erro na sintese TTS ({used_engine}): {exc}") from exc
 
         try:
             cache_file.write_bytes(wav_bytes)
@@ -273,7 +305,7 @@ async def synthesize_tts(payload: TTSRequest, request: Request) -> Response:
         content=wav_bytes,
         media_type="audio/wav",
         headers={
-            "X-TTS-Engine": engine,
+            "X-TTS-Engine": used_engine,
             "X-TTS-Cache": "HIT" if cache_hit else "MISS",
             "X-TTS-Latency-Ms": str(elapsed_ms),
             "X-Audio-Sample-Rate": str(sr),

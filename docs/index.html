@@ -21,11 +21,11 @@
         <span class="badge" id="versionBadge">v2.0.0</span>
       </div>
       <nav class="nav-links">
+        <a href="#control-center">Control Center</a>
+        <a href="#wifi-manager">Wi-Fi Manager</a>
         <a href="#flasher">WebFlash</a>
-        <a href="#hardware-guide">Guia ToF &amp; Mark I</a>
-        <a href="#camera-conflicts">Câmera &amp; GPIOs</a>
         <a href="#preview">Prévia Visual</a>
-        <a href="#serial">Monitor Serial</a>
+        <a href="#hardware-guide">Hardware &amp; Wiring</a>
         <a href="#troubleshooting">Diagnóstico</a>
         <a class="btn btn-sm" href="https://github.com/duillio/ESP32-S3-N16R8-TFT-Tester" target="_blank" rel="noopener">GitHub &#8599;</a>
       </nav>
@@ -33,6 +33,153 @@
   </header>
 
   <main class="container">
+    <!-- TOP CONTROL CENTER: 60% Monitor Serial Integrado (left) + 40% Wi-Fi Manager (right) -->
+    <section id="control-center" class="control-center">
+      <!-- Left Column (~60%): Monitor Serial Integrado — ESP32 Control Center -->
+      <div id="serial" class="card">
+        <div class="card-header-row">
+          <h2 class="section-title" style="margin:0;">Monitor Serial Integrado — ESP32 Control Center</h2>
+          <span class="badge" id="serialStatusBadge">Desconectado</span>
+        </div>
+
+        <div class="serial-toolbar">
+          <button id="serialConnectBtn" class="btn btn-sm btn-success">&#9889; Conectar Porta COM</button>
+          <button id="serialDisconnectBtn" class="btn btn-sm" disabled>Desconectar</button>
+          <button id="serialClearBtn" class="btn btn-sm">Limpar</button>
+          <button id="copyLogsBtn" class="btn btn-sm">Copiar logs</button>
+          <button id="downloadLogsBtn" class="btn btn-sm">&#8681; Baixar TXT</button>
+          <button id="pauseLogsBtn" class="btn btn-sm">Pausar</button>
+          <button id="expandSerialBtn" class="btn btn-sm">Expandir</button>
+        </div>
+
+        <div class="serial-controls-bar">
+          <div class="serial-toggles">
+            <label><input type="checkbox" id="autoScrollToggle" checked /> Rolagem automática</label>
+            <label><input type="checkbox" id="timestampToggle" /> Horário</label>
+            <label>
+              Filtro:
+              <select id="logCategoryFilter" aria-label="Filtrar categoria de log">
+                <option value="ALL">Todas</option>
+                <option value="BOOT">BOOT</option>
+                <option value="WIFI">WIFI</option>
+                <option value="IP">IP</option>
+                <option value="TFT">TFT</option>
+                <option value="TOF">TOF</option>
+                <option value="AUDIO">AUDIO</option>
+                <option value="ERROR">ERROR</option>
+                <option value="WARN">WARN</option>
+                <option value="SUCCESS">SUCCESS</option>
+              </select>
+            </label>
+          </div>
+          <div class="serial-counters">
+            <span class="pill" id="logCountBadge">0 msgs</span>
+            <span class="pill pill-info" id="infoCountBadge">Info: 0</span>
+            <span class="pill pill-warn" id="warnCountBadge">Avisos: 0</span>
+            <span class="pill pill-err" id="errCountBadge">Erros: 0</span>
+          </div>
+        </div>
+
+        <div class="serial-quick-cmds">
+          <button class="btn btn-sm quick-cmd" data-cmd="info">info</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="pins">pins</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="help">help</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="wifi status">wifi status</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="wifi scan">wifi scan</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="hud">hud</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="crosshair">crosshair</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="swap">swap</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="hmirror">hmirror</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="vflip">vflip</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="invert">invert</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="bgr">bgr</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="af">af</button>
+          <button class="btn btn-sm quick-cmd" data-cmd="reset">reset</button>
+        </div>
+
+        <div class="serial-output" id="serialOutput" role="log" aria-live="polite"></div>
+
+        <div class="serial-input-row">
+          <input id="serialInput" type="text" placeholder="Digite um comando (ex: help, info, wifi status, wifi scan, tts http://..., speak Olá)..." disabled />
+          <button id="serialSendBtn" class="btn btn-sm" disabled>Enviar</button>
+        </div>
+      </div>
+
+      <!-- Right Column (~40%): Wi-Fi Manager — ESP32-S3 -->
+      <aside id="wifi-manager" class="card">
+        <div class="card-header-row">
+          <h2 class="section-title" style="margin:0;">Wi-Fi Manager — ESP32-S3</h2>
+          <span class="wifi-status-pill st-unavailable" id="wifiStatusPill">
+            <span class="wifi-dot"></span>
+            <span id="wifiStatusLabel">Indisponível</span>
+          </span>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <small class="muted" id="wifiFirmwareTag">Conecte a Porta COM ao lado para consultar o ESP32-S3.</small>
+          <button id="wifiRefreshBtn" class="btn btn-sm" disabled>&#8635; Atualizar informações</button>
+        </div>
+
+        <div id="wifiCompatNotice" class="notice" style="display:none; margin-top:10px;">
+          Gerenciamento Wi-Fi não disponível neste firmware. Instale o firmware 11 ou uma versão compatível.
+        </div>
+
+        <div class="wifi-grid">
+          <div class="wifi-metric"><small>Status</small><strong id="wfState">—</strong></div>
+          <div class="wifi-metric"><small>Rede (SSID)</small><strong id="wfSsid">—</strong></div>
+          <div class="wifi-metric"><small>Endereço IP</small><strong id="wfIp">—</strong></div>
+          <div class="wifi-metric"><small>Endereço MAC</small><strong id="wfMac">—</strong></div>
+          <div class="wifi-metric"><small>Gateway</small><strong id="wfGateway">—</strong></div>
+          <div class="wifi-metric"><small>Máscara de rede</small><strong id="wfSubnet">—</strong></div>
+          <div class="wifi-metric">
+            <small>Sinal RSSI / Qualidade</small>
+            <strong id="wfRssiWrap">
+              <span class="signal-bars" id="wfSignalBars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              <span id="wfRssi">—</span>
+            </strong>
+          </div>
+          <div class="wifi-metric"><small>Canal Wi-Fi</small><strong id="wfChannel">—</strong></div>
+          <div class="wifi-metric"><small>Hostname</small><strong id="wfHostname">—</strong></div>
+          <div class="wifi-metric"><small>Endereço mDNS</small><strong id="wfMdns">—</strong></div>
+          <div class="wifi-metric"><small>Servidor Web</small><strong id="wfWebserver">—</strong></div>
+          <div class="wifi-metric"><small>Credenciais</small><strong id="wfSource">—</strong></div>
+        </div>
+
+        <div class="wifi-quick-access">
+          <a id="openEspIpBtn" class="btn btn-sm" href="#" target="_blank" rel="noopener" aria-disabled="true">&#127760; Abrir interface web</a>
+          <a id="openEspMdnsBtn" class="btn btn-sm" href="#" target="_blank" rel="noopener" aria-disabled="true">&#128279; Abrir via hostname</a>
+          <button id="copyEspIpBtn" class="btn btn-sm" disabled>Copiar IP</button>
+        </div>
+
+        <div class="wifi-config-box">
+          <h4>Configurar rede wireless</h4>
+          <div class="wifi-form-row">
+            <input id="wifiSsidInput" type="text" maxlength="32" placeholder="SSID da rede Wi-Fi (ex: Casa)" autocomplete="off" disabled />
+            <button id="wifiScanBtn" class="btn btn-sm" disabled>&#128269; Buscar redes</button>
+          </div>
+
+          <div id="wifiScanList" class="wifi-scan-list" style="display:none;"></div>
+
+          <div class="wifi-form-row">
+            <input id="wifiPassInput" type="password" maxlength="63" placeholder="Senha do Wi-Fi (não exibida nos logs)" autocomplete="new-password" disabled />
+            <button id="togglePassBtn" class="btn btn-sm" type="button" disabled>Mostrar</button>
+          </div>
+
+          <div class="wifi-actions-grid">
+            <button id="wifiConnectBtn" class="btn btn-sm btn-success" disabled>Conectar</button>
+            <button id="wifiDisconnectBtn" class="btn btn-sm" disabled>Desconectar Wi-Fi</button>
+            <button id="wifiReconnectBtn" class="btn btn-sm" disabled>Reconectar</button>
+            <button id="wifiSaveBtn" class="btn btn-sm" disabled>Salvar configuração</button>
+            <button id="wifiResetBtn" class="btn btn-sm btn-danger" disabled>Restaurar Wi-Fi padrão</button>
+          </div>
+
+          <div id="wifiFeedbackBox" class="wifi-feedback">
+            Aguardando conexão Web Serial (115200 bps). Nenhuma senha é salva no navegador.
+          </div>
+        </div>
+      </aside>
+    </section>
+
     <!-- Hero & WebFlash Selector -->
     <section id="flasher" class="hero">
       <div class="card">
@@ -194,6 +341,32 @@
 
         <div class="notice">
           <strong>Proteção da Flash:</strong> Esta WebFlash <strong>não apaga a memória Flash inteira</strong> por padrão.
+          Se o Monitor Serial estiver aberto, a porta COM é liberada automaticamente antes da gravação.
+        </div>
+
+        <div id="postFlashReconnectBox" class="notice" style="display:none; border-color:rgba(56,189,248,0.45); color:#bae6fd; background:rgba(56,189,248,0.08);">
+          Porta serial liberada para o WebFlash. Após concluir a gravação e reiniciar a placa:
+          <button id="postFlashReconnectBtn" class="btn btn-sm" style="margin-left:8px;">&#9889; Reconectar Monitor Serial</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Test Screen Preview -->
+    <section id="preview" class="card">
+      <h3 class="section-title">Prévia Visual das Telas (320×240)</h3>
+      <div class="grid-2" style="align-items:center;">
+        <div>
+          <div class="preview-tabs">
+            <button class="btn btn-sm tab-btn active" data-screen="camera">OV5640 Live</button>
+            <button class="btn btn-sm tab-btn" data-screen="dashboard">Dashboard</button>
+            <button class="btn btn-sm tab-btn" data-screen="bars">Barras RGB</button>
+            <button class="btn btn-sm tab-btn" data-screen="solid">Cores</button>
+            <button class="btn btn-sm tab-btn" data-screen="shapes">Geometria</button>
+          </div>
+          <p class="muted" id="previewCaption" style="margin:8px 0 0;">Perfil 7: Visualização ao vivo da câmera OV5640 em tela cheia com HUD discreto</p>
+        </div>
+        <div class="tft-bezel">
+          <canvas id="tftPreviewCanvas" width="320" height="240"></canvas>
         </div>
       </div>
     </section>
@@ -384,57 +557,6 @@
           <div class="notice" style="margin-top:12px;">
             <strong>Importante:</strong> Para os perfis <strong>6 (Camera Diagnostic)</strong> e <strong>8 (Wi-Fi Camera)</strong>, desconecte quaisquer jumpers ligados em <code>GPIO9–13</code> para não interferir no barramento DVP da OV5640.
           </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Visual Test Screen Preview & Integrated Web Serial Monitor -->
-    <section id="preview" class="grid-2">
-      <div class="card">
-        <h3 class="section-title">Prévia Visual das Telas (320×240)</h3>
-        <div class="preview-tabs">
-          <button class="btn btn-sm tab-btn active" data-screen="camera">OV5640 Live</button>
-          <button class="btn btn-sm tab-btn" data-screen="dashboard">Dashboard</button>
-          <button class="btn btn-sm tab-btn" data-screen="bars">Barras RGB</button>
-          <button class="btn btn-sm tab-btn" data-screen="solid">Cores</button>
-          <button class="btn btn-sm tab-btn" data-screen="shapes">Geometria</button>
-        </div>
-        <div class="tft-bezel">
-          <canvas id="tftPreviewCanvas" width="320" height="240"></canvas>
-          <small class="muted" id="previewCaption">Perfil 7: Visualização ao vivo da câmera OV5640 em tela cheia com HUD discreto</small>
-        </div>
-      </div>
-
-      <div id="serial" class="card">
-        <h3 class="section-title">Monitor Serial Integrado (Web Serial • 115200 bps)</h3>
-        <div class="serial-toolbar">
-          <button id="serialConnectBtn" class="btn btn-sm">Conectar Porta COM</button>
-          <button id="serialDisconnectBtn" class="btn btn-sm" disabled>Desconectar</button>
-          <button id="serialClearBtn" class="btn btn-sm">Limpar</button>
-          <span class="badge" id="serialStatusBadge">Desconectado</span>
-        </div>
-
-        <div class="serial-quick-cmds">
-          <button class="btn btn-sm quick-cmd" data-cmd="info">info</button>
-          <button class="btn btn-sm quick-cmd" data-cmd="pins">pins</button>
-          <button class="btn btn-sm quick-cmd" data-cmd="help">help</button>
-          <button class="btn btn-sm quick-cmd" data-cmd="hud">hud</button>
-          <button class="btn btn-sm quick-cmd" data-cmd="crosshair">crosshair</button>
-          <button class="btn btn-sm quick-cmd" data-cmd="swap">swap</button>
-          <button class="btn btn-sm quick-cmd" data-cmd="hmirror">hmirror</button>
-          <button class="btn btn-sm quick-cmd" data-cmd="vflip">vflip</button>
-          <button class="btn btn-sm quick-cmd" data-cmd="invert">invert</button>
-          <button class="btn btn-sm quick-cmd" data-cmd="bgr">bgr</button>
-          <button class="btn btn-sm quick-cmd" data-cmd="af">af</button>
-          <button class="btn btn-sm quick-cmd" data-cmd="reset">reset</button>
-        </div>
-
-        <div class="serial-output" id="serialOutput">[INFO] Conecte o ESP32-S3 via USB-C e clique em "Conectar Porta COM" para visualizar logs e enviar comandos em tempo real.
-</div>
-
-        <div class="serial-input-row">
-          <input id="serialInput" type="text" placeholder="Digite um comando (ex: help, info, hud, swap, brightness 1, wifi SSID SENHA)..." disabled />
-          <button id="serialSendBtn" class="btn btn-sm" disabled>Enviar</button>
         </div>
       </div>
     </section>

@@ -4,6 +4,19 @@ Todas as alterações relevantes deste projeto serão documentadas neste arquivo
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e este projeto adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.5.0] - 2026-12-04
+
+### Adicionado / Refatorado
+- **WebFlash — ESP32 Control Center & Wi-Fi Manager no topo da página:**
+  - Layout reorganizado com duas colunas no topo em computadores (**60%** `Monitor Serial Integrado — ESP32 Control Center` à esquerda e **40%** `Wi-Fi Manager — ESP32-S3` à direita) e empilhamento responsivo em smartphones.
+  - Monitor Serial aprimorado com 9 categorias coloridas (`BOOT`, `WIFI`, `IP`, `TFT`, `TOF`, `AUDIO`, `ERROR`, `WARN`, `SUCCESS`), filtro por categoria, timestamps opcionais, rolagem automática, pausa, copiar logs, exportar `.txt`, expansão de tela, contadores de mensagens/info/avisos/erros e limite de memória (`1200` entradas).
+  - Novo painel **Wi-Fi Manager — ESP32-S3** usando a **mesma conexão Web Serial**: detecção automática de capacidades do firmware (`sys.info`), exibição de dados reais (status, SSID, IP, MAC, gateway, máscara, RSSI + qualidade % com barras gráficas, canal, hostname, mDNS, servidor web), acesso rápido à interface web local (`http://<IP>` e `http://mark-i.local`) e configuração wireless completa (scanner de redes, SSID, senha oculta/não logada/não salva no `localStorage`, conectar, desconectar, reconectar, salvar na NVS e restaurar Wi-Fi padrão).
+  - Liberação automática da porta COM do Monitor Serial antes de iniciar o WebFlash (`esp-web-install-button`) com botão para reconectar após a gravação.
+- **Firmware 11 (`ili9341-mark1-voice` v2.5.0):**
+  - Protocolo serial estruturado JSON (`sys.info`, `wifi.status`, `wifi.scan` assíncrono não-bloqueante, `wifi.connect`, `wifi.disconnect`, `wifi.reconnect`, `wifi.save`, `wifi.reset`) + comandos textuais (`wifi status`, `wifi scan`, `wifi disconnect`, `wifi reconnect`, `wifi save`, `wifi reset`, `wifi ip`, `wifi info`), preservando integralmente os perfis 1 a 10.
+- **Backend TTS (`tts-backend/`):**
+  - Atualizado `edge-tts>=7.2.0` e adicionado fallback automático para `gTTS` (pt-BR) em ambientes cloud/GCP.
+
 ## [2.4.0] - 2026-12-04
 
 ### Adicionado

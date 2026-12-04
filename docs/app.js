@@ -321,26 +321,412 @@
     });
   });
 
-  // ---- Integrated Web Serial Monitor ----
+  // ---- Integrated Web Serial Monitor (ESP32 Control Center) & Wi-Fi Manager ----
+  const MAX_LOG_ENTRIES = 1200;
   let serialPort = null;
   let serialReader = null;
   let serialWriter = null;
+  let readableClosed = null;
+  let writableClosed = null;
   let readingLoopActive = false;
+  let serialLineBuffer = "";
+  let logsPaused = false;
+  let logEntries = [];
+  let logCounters = { total: 0, info: 0, warn: 0, err: 0 };
 
+  let reqCounter = 1;
+  const pendingRequests = new Map();
+  let wifiCapable = false;
+  let currentEspIp = "";
+  let currentEspMdns = "";
+
+  // Serial UI Elements
+  const controlCenterEl = document.getElementById("control-center");
   const connectBtn = document.getElementById("serialConnectBtn");
   const disconnectBtn = document.getElementById("serialDisconnectBtn");
   const clearBtn = document.getElementById("serialClearBtn");
+  const copyLogsBtn = document.getElementById("copyLogsBtn");
+  const downloadLogsBtn = document.getElementById("downloadLogsBtn");
+  const pauseLogsBtn = document.getElementById("pauseLogsBtn");
+  const expandSerialBtn = document.getElementById("expandSerialBtn");
+  const autoScrollToggle = document.getElementById("autoScrollToggle");
+  const timestampToggle = document.getElementById("timestampToggle");
+  const logCategoryFilter = document.getElementById("logCategoryFilter");
+  const logCountBadge = document.getElementById("logCountBadge");
+  const infoCountBadge = document.getElementById("infoCountBadge");
+  const warnCountBadge = document.getElementById("warnCountBadge");
+  const errCountBadge = document.getElementById("errCountBadge");
   const statusBadge = document.getElementById("serialStatusBadge");
   const outputEl = document.getElementById("serialOutput");
   const inputEl = document.getElementById("serialInput");
   const sendBtn = document.getElementById("serialSendBtn");
+  const postFlashReconnectBox = document.getElementById("postFlashReconnectBox");
+  const postFlashReconnectBtn = document.getElementById("postFlashReconnectBtn");
 
-  function appendLog(text) {
-    outputEl.textContent += text;
-    if (outputEl.textContent.length > 40000) {
-      outputEl.textContent = outputEl.textContent.slice(-30000);
+  // Wi-Fi Manager UI Elements
+  const wifiStatusPill = document.getElementById("wifiStatusPill");
+  const wifiStatusLabel = document.getElementById("wifiStatusLabel");
+  const wifiFirmwareTag = document.getElementById("wifiFirmwareTag");
+  const wifiRefreshBtn = document.getElementById("wifiRefreshBtn");
+  const wifiCompatNotice = document.getElementById("wifiCompatNotice");
+  const wfState = document.getElementById("wfState");
+  const wfSsid = document.getElementById("wfSsid");
+  const wfIp = document.getElementById("wfIp");
+  const wfMac = document.getElementById("wfMac");
+  const wfGateway = document.getElementById("wfGateway");
+  const wfSubnet = document.getElementById("wfSubnet");
+  const wfRssi = document.getElementById("wfRssi");
+  const wfSignalBars = document.getElementById("wfSignalBars");
+  const wfChannel = document.getElementById("wfChannel");
+  const wfHostname = document.getElementById("wfHostname");
+  const wfMdns = document.getElementById("wfMdns");
+  const wfWebserver = document.getElementById("wfWebserver");
+  const wfSource = document.getElementById("wfSource");
+  const openEspIpBtn = document.getElementById("openEspIpBtn");
+  const openEspMdnsBtn = document.getElementById("openEspMdnsBtn");
+  const copyEspIpBtn = document.getElementById("copyEspIpBtn");
+  const wifiSsidInput = document.getElementById("wifiSsidInput");
+  const wifiPassInput = document.getElementById("wifiPassInput");
+  const togglePassBtn = document.getElementById("togglePassBtn");
+  const wifiScanBtn = document.getElementById("wifiScanBtn");
+  const wifiScanList = document.getElementById("wifiScanList");
+  const wifiConnectBtn = document.getElementById("wifiConnectBtn");
+  const wifiDisconnectBtn = document.getElementById("wifiDisconnectBtn");
+  const wifiReconnectBtn = document.getElementById("wifiReconnectBtn");
+  const wifiSaveBtn = document.getElementById("wifiSaveBtn");
+  const wifiResetBtn = document.getElementById("wifiResetBtn");
+  const wifiFeedbackBox = document.getElementById("wifiFeedbackBox");
+
+  function classifyLogCategory(line) {
+    const u = line.toUpperCase();
+    if (u.includes("[ERROR]") || u.includes("[ERR]") || u.includes("ERROR:") || u.includes("FALHA")) return "ERROR";
+    if (u.includes("[WARN]") || u.includes("WARNING")) return "WARN";
+    if (u.includes("[SUCCESS]") || u.includes("[OK]") || u.includes("CONECTADO COM SUCESSO")) return "SUCCESS";
+    if (u.includes("[BOOT]") || u.includes("ESP-ROM:") || u.includes("RST:")) return "BOOT";
+    if (u.includes("[IP]") || /\bIP:\s*\d+\.\d+\.\d+\.\d+/i.test(line)) return "IP";
+    if (u.includes("[WIFI]") || u.includes("MDNS")) return "WIFI";
+    if (u.includes("[TFT]") || u.includes("ILI9341") || u.includes("ST7789")) return "TFT";
+    if (u.includes("[TOF]") || u.includes("VL53L")) return "TOF";
+    if (u.includes("[AUDIO]") || u.includes("[TTS]") || u.includes("MAX98357") || u.includes("I2S")) return "AUDIO";
+    return "INFO";
+  }
+
+  function formatTimeNow() {
+    const d = new Date();
+    return d.toTimeString().slice(0, 8);
+  }
+
+  function sanitizeLogLine(line) {
+    // Extra safety guard: never let password JSON fields appear in logs
+    return line.replace(/"password"\s*:\s*"[^"]*"/gi, '"password":"***"');
+  }
+
+  function updateLogCountersUI() {
+    logCountBadge.textContent = `${logCounters.total} msgs`;
+    infoCountBadge.textContent = `Info: ${logCounters.info}`;
+    warnCountBadge.textContent = `Avisos: ${logCounters.warn}`;
+    errCountBadge.textContent = `Erros: ${logCounters.err}`;
+  }
+
+  function createLogElement(entry) {
+    const span = document.createElement("span");
+    span.className = `log-line log-${entry.cat}`;
+    if (timestampToggle.checked) {
+      const ts = document.createElement("span");
+      ts.className = "log-ts";
+      ts.textContent = `[${entry.time}]`;
+      span.appendChild(ts);
     }
-    outputEl.scrollTop = outputEl.scrollHeight;
+    span.appendChild(document.createTextNode(entry.text));
+    return span;
+  }
+
+  function renderAllLogs() {
+    const filter = logCategoryFilter.value;
+    outputEl.innerHTML = "";
+    const frag = document.createDocumentFragment();
+    for (const entry of logEntries) {
+      if (filter === "ALL" || entry.cat === filter) {
+        frag.appendChild(createLogElement(entry));
+      }
+    }
+    outputEl.appendChild(frag);
+    if (autoScrollToggle.checked && !logsPaused) {
+      outputEl.scrollTop = outputEl.scrollHeight;
+    }
+  }
+
+  function appendLogLine(rawLine, forcedCat = null) {
+    const clean = sanitizeLogLine(rawLine);
+    const cat = forcedCat || classifyLogCategory(clean);
+    const entry = { time: formatTimeNow(), cat, text: clean };
+
+    logEntries.push(entry);
+    if (logEntries.length > MAX_LOG_ENTRIES) {
+      logEntries.shift();
+    }
+
+    logCounters.total++;
+    if (cat === "ERROR") logCounters.err++;
+    else if (cat === "WARN") logCounters.warn++;
+    else logCounters.info++;
+    updateLogCountersUI();
+
+    if (logsPaused) return;
+    const filter = logCategoryFilter.value;
+    if (filter === "ALL" || filter === cat) {
+      outputEl.appendChild(createLogElement(entry));
+      while (outputEl.childNodes.length > MAX_LOG_ENTRIES) {
+        outputEl.removeChild(outputEl.firstChild);
+      }
+      if (autoScrollToggle.checked) {
+        outputEl.scrollTop = outputEl.scrollHeight;
+      }
+    }
+  }
+
+  function setWifiFeedback(msg, tone = "") {
+    wifiFeedbackBox.textContent = msg;
+    wifiFeedbackBox.className = tone ? `wifi-feedback ${tone}` : "wifi-feedback";
+  }
+
+  function renderSignalBars(barsEl, quality) {
+    if (!barsEl) return;
+    const bars = barsEl.querySelectorAll("i");
+    let lit = 0;
+    if (quality >= 75) lit = 4;
+    else if (quality >= 50) lit = 3;
+    else if (quality >= 25) lit = 2;
+    else if (quality > 0) lit = 1;
+    barsEl.className = "signal-bars" + (lit === 2 ? " weak" : lit === 1 ? " poor" : "");
+    bars.forEach((b, idx) => b.classList.toggle("on", idx < lit));
+  }
+
+  function setWifiControlsEnabled(enabled) {
+    const controls = [
+      wifiRefreshBtn, wifiSsidInput, wifiPassInput, togglePassBtn,
+      wifiScanBtn, wifiConnectBtn, wifiDisconnectBtn,
+      wifiReconnectBtn, wifiSaveBtn, wifiResetBtn
+    ];
+    controls.forEach((el) => { if (el) el.disabled = !enabled; });
+  }
+
+  function resetWifiDisplayUnavailable(reasonText) {
+    wifiCapable = false;
+    currentEspIp = "";
+    currentEspMdns = "";
+    wifiStatusPill.className = "wifi-status-pill st-unavailable";
+    wifiStatusLabel.textContent = "Indisponível";
+    wifiFirmwareTag.textContent = reasonText || "Conecte a Porta COM ao lado para consultar o ESP32-S3.";
+    [wfState, wfSsid, wfIp, wfMac, wfGateway, wfSubnet, wfRssi, wfChannel, wfHostname, wfMdns, wfWebserver, wfSource]
+      .forEach((el) => { if (el) el.textContent = "—"; });
+    renderSignalBars(wfSignalBars, 0);
+    openEspIpBtn.setAttribute("aria-disabled", "true");
+    openEspIpBtn.setAttribute("href", "#");
+    openEspMdnsBtn.setAttribute("aria-disabled", "true");
+    openEspMdnsBtn.setAttribute("href", "#");
+    copyEspIpBtn.disabled = true;
+    wifiScanList.style.display = "none";
+    wifiScanList.innerHTML = "";
+    setWifiControlsEnabled(false);
+  }
+
+  function updateWifiStatusUI(data) {
+    const st = data.state || (data.connected ? "connected" : "disconnected");
+    if (st === "connected") {
+      wifiStatusPill.className = "wifi-status-pill st-connected";
+      wifiStatusLabel.textContent = "Conectado";
+      wfState.textContent = "Conectado";
+    } else if (st === "connecting") {
+      wifiStatusPill.className = "wifi-status-pill st-connecting";
+      wifiStatusLabel.textContent = "Conectando...";
+      wfState.textContent = "Conectando...";
+    } else if (st === "ap_setup") {
+      wifiStatusPill.className = "wifi-status-pill st-connecting";
+      wifiStatusLabel.textContent = "Modo AP Setup";
+      wfState.textContent = "Portal AP (Mark-I-Setup)";
+    } else {
+      wifiStatusPill.className = "wifi-status-pill st-disconnected";
+      wifiStatusLabel.textContent = "Desconectado";
+      wfState.textContent = "Desconectado";
+    }
+
+    wfSsid.textContent = data.ssid || "—";
+    wfIp.textContent = (data.ip && data.ip !== "0.0.0.0") ? data.ip : "—";
+    wfMac.textContent = data.mac || "—";
+    wfGateway.textContent = (data.gateway && data.gateway !== "0.0.0.0") ? data.gateway : "—";
+    wfSubnet.textContent = (data.subnet && data.subnet !== "0.0.0.0") ? data.subnet : "—";
+
+    const rssi = typeof data.rssi === "number" ? data.rssi : 0;
+    const quality = typeof data.quality === "number" ? data.quality : 0;
+    wfRssi.textContent = (data.connected && rssi !== 0) ? `${rssi} dBm (${quality}%)` : "—";
+    renderSignalBars(wfSignalBars, data.connected ? quality : 0);
+
+    wfChannel.textContent = (data.channel && data.channel > 0) ? `Canal ${data.channel}` : "—";
+    wfHostname.textContent = data.hostname || "—";
+    wfMdns.textContent = data.mdns || "—";
+    wfWebserver.textContent = data.webserver === true ? "Ativo (porta 80)" : (data.webserver === false ? "Inativo" : "—");
+    wfSource.textContent = data.using_custom ? "Personalizada (NVS)" : "Padrão do firmware";
+
+    if (data.connected && data.ip && data.ip !== "0.0.0.0") {
+      currentEspIp = data.ip;
+      currentEspMdns = data.mdns || "";
+      openEspIpBtn.setAttribute("href", `http://${currentEspIp}`);
+      openEspIpBtn.setAttribute("aria-disabled", "false");
+      copyEspIpBtn.disabled = false;
+      if (currentEspMdns) {
+        openEspMdnsBtn.setAttribute("href", `http://${currentEspMdns}`);
+        openEspMdnsBtn.setAttribute("aria-disabled", "false");
+      } else {
+        openEspMdnsBtn.setAttribute("href", "#");
+        openEspMdnsBtn.setAttribute("aria-disabled", "true");
+      }
+    } else {
+      currentEspIp = "";
+      currentEspMdns = "";
+      openEspIpBtn.setAttribute("href", "#");
+      openEspIpBtn.setAttribute("aria-disabled", "true");
+      openEspMdnsBtn.setAttribute("href", "#");
+      openEspMdnsBtn.setAttribute("aria-disabled", "true");
+      copyEspIpBtn.disabled = true;
+    }
+
+    if (data.message) {
+      const tone = data.connected ? "ok" : (st === "connecting" ? "warn" : "err");
+      setWifiFeedback(data.message, tone);
+    }
+  }
+
+  function renderScannedNetworks(networks) {
+    wifiScanList.innerHTML = "";
+    if (!networks || networks.length === 0) {
+      wifiScanList.style.display = "none";
+      setWifiFeedback("Nenhuma rede Wi-Fi encontrada no alcance.", "warn");
+      return;
+    }
+    networks.sort((a, b) => (b.rssi || -100) - (a.rssi || -100));
+    const seen = new Set();
+    for (const net of networks) {
+      if (!net.ssid || seen.has(net.ssid)) continue;
+      seen.add(net.ssid);
+      const item = document.createElement("div");
+      item.className = "wifi-net-item";
+      item.title = "Clique para preencher o campo SSID";
+
+      const left = document.createElement("strong");
+      left.textContent = (net.secure ? "🔒 " : "🔓 ") + net.ssid;
+
+      const right = document.createElement("span");
+      right.className = "wifi-net-meta";
+      right.textContent = `${net.rssi} dBm (${net.quality}%) • Ch ${net.channel}`;
+
+      item.appendChild(left);
+      item.appendChild(right);
+      item.addEventListener("click", () => {
+        wifiSsidInput.value = net.ssid;
+        wifiPassInput.focus();
+        setWifiFeedback(`Rede "${net.ssid}" selecionada. Informe a senha e clique em Conectar.`, "ok");
+      });
+      wifiScanList.appendChild(item);
+    }
+    wifiScanList.style.display = "flex";
+    setWifiFeedback(`${seen.size} rede(s) Wi-Fi encontrada(s). Clique em uma para preencher o SSID.`, "ok");
+  }
+
+  function handleProtocolEvent(msg) {
+    if (msg.request_id && pendingRequests.has(msg.request_id)) {
+      const pending = pendingRequests.get(msg.request_id);
+      if (msg.event !== "wifi.status" || !pending.waitForFinal || msg.state !== "connecting") {
+        clearTimeout(pending.timer);
+        pendingRequests.delete(msg.request_id);
+        pending.resolve(msg);
+      }
+    }
+
+    if (msg.event === "sys.info") {
+      wifiCapable = Boolean(msg.wifi_config);
+      if (wifiCapable) {
+        wifiCompatNotice.style.display = "none";
+        wifiFirmwareTag.textContent = `${msg.firmware || "ESP32-S3"} • v${msg.version || "?"} (${msg.board || "ESP32-S3"})`;
+        setWifiControlsEnabled(true);
+        appendLogLine(`[SUCCESS] Firmware compatível detectado: ${msg.profile || msg.firmware} v${msg.version}`, "SUCCESS");
+      } else {
+        wifiCompatNotice.style.display = "block";
+        resetWifiDisplayUnavailable("Firmware sem gerenciamento Wi-Fi via Serial.");
+      }
+    } else if (msg.event === "wifi.status") {
+      updateWifiStatusUI(msg);
+    } else if (msg.event === "wifi.scan") {
+      if (msg.error) {
+        setWifiFeedback(`Falha ao buscar redes: ${msg.error}`, "err");
+      } else {
+        renderScannedNetworks(msg.networks || []);
+      }
+    } else if (msg.event === "wifi.error" || msg.event === "error") {
+      setWifiFeedback(`Erro no comando: ${msg.error || "desconhecido"}`, "err");
+      appendLogLine(`[ERROR] Comando serial retornou erro: ${msg.error || "desconhecido"}`, "ERROR");
+    }
+  }
+
+  function processSerialChunk(chunk) {
+    serialLineBuffer += chunk;
+    const lines = serialLineBuffer.split(/\r?\n/);
+    serialLineBuffer = lines.pop() || "";
+
+    for (const raw of lines) {
+      const trimmed = raw.trim();
+      if (!trimmed) continue;
+      if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (parsed && typeof parsed.event === "string") {
+            handleProtocolEvent(parsed);
+            continue;
+          }
+        } catch {
+          // Not valid protocol JSON — display as normal log line
+        }
+      }
+      appendLogLine(raw);
+    }
+  }
+
+  async function sendJsonRequest(payload, timeoutMs = 6000, waitForFinal = false) {
+    if (!serialWriter) {
+      throw new Error("Porta COM não conectada.");
+    }
+    const reqId = `r${reqCounter++}`;
+    const body = Object.assign({}, payload, { request_id: reqId });
+    return new Promise(async (resolve, reject) => {
+      const timer = setTimeout(() => {
+        pendingRequests.delete(reqId);
+        reject(new Error("Tempo esgotado aguardando resposta do ESP32."));
+      }, timeoutMs);
+      pendingRequests.set(reqId, { resolve, reject, timer, waitForFinal });
+      try {
+        await serialWriter.write(JSON.stringify(body) + "\n");
+      } catch (err) {
+        clearTimeout(timer);
+        pendingRequests.delete(reqId);
+        reject(err);
+      }
+    });
+  }
+
+  async function probeFirmwareCapabilities() {
+    wifiCompatNotice.style.display = "none";
+    wifiFirmwareTag.textContent = "Identificando firmware via Web Serial...";
+    try {
+      const info = await sendJsonRequest({ cmd: "sys.info" }, 2500);
+      if (info && info.wifi_config) {
+        setWifiFeedback("Consultando status real do Wi-Fi...", "warn");
+        await sendJsonRequest({ cmd: "wifi.status" }, 4000);
+      }
+    } catch {
+      wifiCompatNotice.style.display = "block";
+      resetWifiDisplayUnavailable("Firmware conectado sem suporte ao Wi-Fi Manager.");
+      setWifiFeedback("Monitor Serial ativo. Instale o Firmware 11 (v2.5.0+) para gerenciar Wi-Fi por aqui.", "warn");
+    }
   }
 
   function setSerialConnectedUI(connected) {
@@ -350,62 +736,137 @@
     sendBtn.disabled = !connected;
     statusBadge.textContent = connected ? "Conectado (115200)" : "Desconectado";
     statusBadge.className = connected ? "badge badge-green" : "badge";
+    if (!connected) {
+      wifiCompatNotice.style.display = "none";
+      resetWifiDisplayUnavailable("Conecte a Porta COM ao lado para consultar o ESP32-S3.");
+      setWifiFeedback("Aguardando conexão Web Serial (115200 bps). Nenhuma senha é salva no navegador.");
+    }
   }
 
   async function connectSerial() {
     if (!("serial" in navigator)) {
-      appendLog("\n[ERR] Web Serial API não suportada neste navegador. Use Chrome ou Edge.\n");
+      appendLogLine("[ERROR] Web Serial API não suportada neste navegador. Use Google Chrome ou Microsoft Edge.", "ERROR");
       return;
     }
+    if (postFlashReconnectBox) postFlashReconnectBox.style.display = "none";
     try {
       serialPort = await navigator.serial.requestPort();
       await serialPort.open({ baudRate: 115200 });
+      serialLineBuffer = "";
       setSerialConnectedUI(true);
-      appendLog("\n[WEB] Porta serial conectada @ 115200 bps.\n");
+      appendLogLine("[SUCCESS] Porta serial conectada @ 115200 bps.", "SUCCESS");
 
       const encoder = new TextEncoderStream();
-      encoder.readable.pipeTo(serialPort.writable);
+      writableClosed = encoder.readable.pipeTo(serialPort.writable);
       serialWriter = encoder.writable.getWriter();
 
       const decoder = new TextDecoderStream();
-      serialPort.readable.pipeTo(decoder.writable);
+      readableClosed = serialPort.readable.pipeTo(decoder.writable);
       serialReader = decoder.readable.getReader();
       readingLoopActive = true;
+
+      // Probe firmware capabilities automatically without blocking read loop
+      setTimeout(() => {
+        if (readingLoopActive) probeFirmwareCapabilities();
+      }, 400);
 
       while (readingLoopActive) {
         const { value, done } = await serialReader.read();
         if (done) break;
-        if (value) appendLog(value);
+        if (value) processSerialChunk(value);
       }
     } catch (err) {
-      appendLog(`\n[ERR] ${err.message}\n`);
-      await disconnectSerial();
+      if (err && err.name !== "NotFoundError") {
+        appendLogLine(`[ERROR] ${err.message}`, "ERROR");
+      }
+      await disconnectSerial(true);
     }
   }
 
-  async function disconnectSerial() {
+  async function disconnectSerial(silent = false) {
     readingLoopActive = false;
-    try { if (serialReader) { await serialReader.cancel(); serialReader.releaseLock(); } } catch {}
+    for (const [, p] of pendingRequests.entries()) {
+      clearTimeout(p.timer);
+      p.reject(new Error("Porta serial desconectada."));
+    }
+    pendingRequests.clear();
+
+    try { if (serialReader) { await serialReader.cancel(); } } catch {}
+    try { if (readableClosed) { await readableClosed.catch(() => {}); } } catch {}
     try { if (serialWriter) { await serialWriter.close(); } } catch {}
+    try { if (writableClosed) { await writableClosed.catch(() => {}); } } catch {}
     try { if (serialPort) { await serialPort.close(); } } catch {}
+
     serialReader = null;
     serialWriter = null;
+    readableClosed = null;
+    writableClosed = null;
     serialPort = null;
     setSerialConnectedUI(false);
-    appendLog("\n[WEB] Desconectado.\n");
+    if (!silent) appendLogLine("[INFO] Porta serial desconectada.", "INFO");
   }
 
   async function sendSerialCommand(cmd) {
+    const clean = cmd.trim();
+    if (!clean) return;
     if (!serialWriter) {
-      appendLog("\n[WARN] Conecte a porta COM antes de enviar comandos.\n");
+      appendLogLine("[WARN] Conecte a porta COM antes de enviar comandos.", "WARN");
       return;
     }
-    await serialWriter.write(cmd.trim() + "\n");
+    // Redact passwords if user manually typed `wifi <ssid> <pass>`
+    if (/^wifi\s+\S+\s+\S+/i.test(clean)) {
+      const parts = clean.split(/\s+/);
+      appendLogLine(`> wifi ${parts[1]} ***`, "WIFI");
+    } else {
+      appendLogLine(`> ${clean}`, "INFO");
+    }
+    await serialWriter.write(clean + "\n");
   }
 
+  // ---- Serial Control Center Events ----
   connectBtn.addEventListener("click", connectSerial);
-  disconnectBtn.addEventListener("click", disconnectSerial);
-  clearBtn.addEventListener("click", () => { outputEl.textContent = ""; });
+  disconnectBtn.addEventListener("click", () => disconnectSerial(false));
+  clearBtn.addEventListener("click", () => {
+    logEntries = [];
+    logCounters = { total: 0, info: 0, warn: 0, err: 0 };
+    outputEl.innerHTML = "";
+    updateLogCountersUI();
+  });
+
+  copyLogsBtn.addEventListener("click", async () => {
+    const text = logEntries.map((e) => `[${e.time}] ${e.text}`).join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      appendLogLine("[SUCCESS] Logs copiados para a área de transferência.", "SUCCESS");
+    } catch {
+      appendLogLine("[WARN] Não foi possível copiar automaticamente.", "WARN");
+    }
+  });
+
+  downloadLogsBtn.addEventListener("click", () => {
+    const text = logEntries.map((e) => `[${e.time}] [${e.cat}] ${e.text}`).join("\n");
+    const blob = new Blob([text + "\n"], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `esp32s3-serial-logs-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.txt`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  pauseLogsBtn.addEventListener("click", () => {
+    logsPaused = !logsPaused;
+    pauseLogsBtn.textContent = logsPaused ? "Retomar" : "Pausar";
+    pauseLogsBtn.classList.toggle("active", logsPaused);
+    if (!logsPaused) renderAllLogs();
+  });
+
+  expandSerialBtn.addEventListener("click", () => {
+    const exp = controlCenterEl.classList.toggle("serial-expanded");
+    expandSerialBtn.textContent = exp ? "Reduzir" : "Expandir";
+  });
+
+  logCategoryFilter.addEventListener("change", renderAllLogs);
+  timestampToggle.addEventListener("change", renderAllLogs);
 
   sendBtn.addEventListener("click", () => {
     if (inputEl.value.trim()) {
@@ -424,6 +885,129 @@
     btn.addEventListener("click", () => sendSerialCommand(btn.dataset.cmd));
   });
 
+  // ---- Wi-Fi Manager Events ----
+  togglePassBtn.addEventListener("click", () => {
+    const isPwd = wifiPassInput.type === "password";
+    wifiPassInput.type = isPwd ? "text" : "password";
+    togglePassBtn.textContent = isPwd ? "Ocultar" : "Mostrar";
+  });
+
+  copyEspIpBtn.addEventListener("click", async () => {
+    if (!currentEspIp) return;
+    try {
+      await navigator.clipboard.writeText(currentEspIp);
+      setWifiFeedback(`Endereço IP ${currentEspIp} copiado!`, "ok");
+    } catch {
+      setWifiFeedback(`IP do ESP32: ${currentEspIp}`, "ok");
+    }
+  });
+
+  wifiRefreshBtn.addEventListener("click", async () => {
+    setWifiFeedback("Atualizando informações reais do Wi-Fi...", "warn");
+    try {
+      await sendJsonRequest({ cmd: "wifi.status" }, 4000);
+      setWifiFeedback("Informações atualizadas.", "ok");
+    } catch (err) {
+      setWifiFeedback(err.message, "err");
+    }
+  });
+
+  wifiScanBtn.addEventListener("click", async () => {
+    wifiScanBtn.disabled = true;
+    setWifiFeedback("Buscando redes Wi-Fi disponíveis no ESP32-S3...", "warn");
+    try {
+      await sendJsonRequest({ cmd: "wifi.scan" }, 12000);
+    } catch (err) {
+      setWifiFeedback(err.message, "err");
+    } finally {
+      wifiScanBtn.disabled = !wifiCapable;
+    }
+  });
+
+  wifiConnectBtn.addEventListener("click", async () => {
+    const ssid = wifiSsidInput.value.trim();
+    const password = wifiPassInput.value;
+    if (!ssid || ssid.length > 32) {
+      setWifiFeedback("Informe um SSID válido (1 a 32 caracteres).", "err");
+      return;
+    }
+    if (password.length > 63) {
+      setWifiFeedback("A senha excede o limite máximo de 63 caracteres.", "err");
+      return;
+    }
+    setWifiFeedback(`Conectando à rede "${ssid}" (aguarde até 15s)...`, "warn");
+    appendLogLine(`[WIFI] Enviando solicitação de conexão para "${ssid}" (senha protegida)...`, "WIFI");
+    try {
+      await sendJsonRequest({ cmd: "wifi.connect", ssid, password, save: true }, 18000, true);
+    } catch (err) {
+      setWifiFeedback(err.message, "err");
+    }
+  });
+
+  wifiDisconnectBtn.addEventListener("click", async () => {
+    setWifiFeedback("Desconectando Wi-Fi...", "warn");
+    try {
+      await sendJsonRequest({ cmd: "wifi.disconnect" }, 4000);
+    } catch (err) {
+      setWifiFeedback(err.message, "err");
+    }
+  });
+
+  wifiReconnectBtn.addEventListener("click", async () => {
+    setWifiFeedback("Reconectando ao Wi-Fi salvo...", "warn");
+    try {
+      await sendJsonRequest({ cmd: "wifi.reconnect" }, 18000, true);
+    } catch (err) {
+      setWifiFeedback(err.message, "err");
+    }
+  });
+
+  wifiSaveBtn.addEventListener("click", async () => {
+    const ssid = wifiSsidInput.value.trim();
+    const password = wifiPassInput.value;
+    if (!ssid || ssid.length > 32) {
+      setWifiFeedback("Informe o SSID (1 a 32 caracteres) para salvar na NVS.", "err");
+      return;
+    }
+    if (password.length > 63) {
+      setWifiFeedback("A senha excede 63 caracteres.", "err");
+      return;
+    }
+    setWifiFeedback(`Salvando credenciais da rede "${ssid}" na NVS...`, "warn");
+    try {
+      await sendJsonRequest({ cmd: "wifi.save", ssid, password }, 4000);
+    } catch (err) {
+      setWifiFeedback(err.message, "err");
+    }
+  });
+
+  wifiResetBtn.addEventListener("click", async () => {
+    setWifiFeedback("Restaurando credenciais Wi-Fi padrão (Casa)...", "warn");
+    try {
+      await sendJsonRequest({ cmd: "wifi.reset" }, 5000);
+      wifiSsidInput.value = "";
+      wifiPassInput.value = "";
+    } catch (err) {
+      setWifiFeedback(err.message, "err");
+    }
+  });
+
+  // ---- WebFlash Serial Port Auto-Release Integration ----
+  if (installBtn) {
+    installBtn.addEventListener("click", async () => {
+      if (serialPort || readingLoopActive) {
+        appendLogLine("[WARN] Liberando porta COM do Monitor Serial para o WebFlash...", "WARN");
+        await disconnectSerial(true);
+        if (postFlashReconnectBox) postFlashReconnectBox.style.display = "block";
+      }
+    }, true);
+  }
+
+  if (postFlashReconnectBtn) {
+    postFlashReconnectBtn.addEventListener("click", connectSerial);
+  }
+
+  appendLogLine('[INFO] Conecte o ESP32-S3 via USB-C e clique em "Conectar Porta COM" para logs em tempo real e gerenciamento Wi-Fi.', "INFO");
   drawPreview("camera");
   loadVersionMetadata();
 })();

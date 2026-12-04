@@ -141,10 +141,11 @@ O **Firmware 11 (`ili9341-mark1-voice`)** evolui o Smiley para um robô falante 
 
 #### Configuração Segura de Wi-Fi e Voz (Zero Credenciais no Código)
 
-1. **Wi-Fi:** o SSID padrão é `Casa` (DHCP + mDNS `http://mark-i.local`), mas **nenhuma senha Wi-Fi é gravada no repositório ou binário**. Configure localmente via:
-   - **Serial (115200 bps):** `wifi Casa SUA_SENHA` e `tts http://IP_DO_PC:5050/tts`
-   - **Portal AP automático:** se sem senha, conecte-se ao Wi-Fi `Mark-I-Setup` e abra `http://192.168.4.1/`
-2. **Servidor TTS Local (custo zero, pt-BR neural):** rode o servidor em [tts-backend/](tts-backend/README.md) no seu PC/Raspberry Pi (`python server.py` na porta `5050`).
+1. **Wi-Fi Manager integrado na WebFlash (Web Serial — sem ferramentas externas):**
+   - Conecte a porta COM no **ESP32 Control Center** no topo da WebFlash.
+   - O painel **Wi-Fi Manager — ESP32-S3** identifica automaticamente o Firmware 11 (`v2.5.0+`), exibe SSID, IP, MAC, gateway, máscara, RSSI/qualidade, canal e mDNS reais, executa scanner de redes sem bloquear o Smiley/ToF/áudio e permite conectar, salvar na NVS ou restaurar o padrão (`Casa`) sem gravar senhas no navegador nem nos logs.
+   - Alternativamente, configure via Serial (`wifi Casa SUA_SENHA` e `tts http://IP_DO_SERVIDOR/tts`) ou pelo portal AP automático `Mark-I-Setup` (`http://192.168.4.1/`).
+2. **Servidor TTS Local / Cloud (custo zero, pt-BR neural):** rode o servidor em [tts-backend/](tts-backend/README.md) no seu PC, Raspberry Pi ou VM Linux (`python server.py` na porta `5050`, com `edge-tts` + fallback `gTTS` / Piper).
 3. **API REST Local do Mark I:** `GET /api/status`, `GET /api/sensor`, `POST /api/speak`, `POST /api/stop`, `POST /api/volume`, `GET /api/config`, `POST /api/config`, `POST /api/test-audio` (com suporte opcional a `X-MarkI-Token` / `Authorization: Bearer`).
 
 ### Conector FPC da Câmera OV5640 e Resolução de Conflitos de GPIO

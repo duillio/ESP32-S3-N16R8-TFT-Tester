@@ -11,13 +11,19 @@
 // 1. ConfigurationManager (NVS Persistence — NEVER hardcodes real passwords!)
 // ============================================================================
 Mark1Config gM1Cfg;
+static bool gUsingCustomWifi = false;
+
+static void m1ApplyDefaultWifi() {
+    snprintf(gM1Cfg.wifiSsid, sizeof(gM1Cfg.wifiSsid), "Casa");
+    gM1Cfg.wifiPass[0] = '\0';
+    gUsingCustomWifi = false;
+}
 
 void m1ConfigLoad() {
     // Safe public defaults (password intentionally empty until configured locally)
-    snprintf(gM1Cfg.wifiSsid,  sizeof(gM1Cfg.wifiSsid),  "Casa");
-    gM1Cfg.wifiPass[0] = '\0';
-    snprintf(gM1Cfg.ttsUrl,    sizeof(gM1Cfg.ttsUrl),    "http://192.168.0.100:8080/tts");
-    snprintf(gM1Cfg.voice,     sizeof(gM1Cfg.voice),     "pt_BR-faber-medium");
+    m1ApplyDefaultWifi();
+    snprintf(gM1Cfg.ttsUrl,    sizeof(gM1Cfg.ttsUrl),    "http://192.168.0.100:5050/tts");
+    snprintf(gM1Cfg.voice,     sizeof(gM1Cfg.voice),     "pt-br-friendly");
     snprintf(gM1Cfg.greetText, sizeof(gM1Cfg.greetText), "Oieeee! Que bom que voce chegou!");
     gM1Cfg.apiToken[0]    = '\0';
     gM1Cfg.volume         = 75;
@@ -31,8 +37,12 @@ void m1ConfigLoad() {
     Preferences p;
     if (p.begin("mark1", true)) {
         String s;
+        gUsingCustomWifi = p.getBool("wcustom", false);
         s = p.getString("ssid", gM1Cfg.wifiSsid);   snprintf(gM1Cfg.wifiSsid,  sizeof(gM1Cfg.wifiSsid),  "%s", s.c_str());
         s = p.getString("pass", "");                snprintf(gM1Cfg.wifiPass,  sizeof(gM1Cfg.wifiPass),  "%s", s.c_str());
+        if (strlen(gM1Cfg.wifiPass) > 0 && strcmp(gM1Cfg.wifiSsid, "Casa") != 0) {
+            gUsingCustomWifi = true;
+        }
         s = p.getString("tts",  gM1Cfg.ttsUrl);     snprintf(gM1Cfg.ttsUrl,    sizeof(gM1Cfg.ttsUrl),    "%s", s.c_str());
         s = p.getString("voice",gM1Cfg.voice);      snprintf(gM1Cfg.voice,     sizeof(gM1Cfg.voice),     "%s", s.c_str());
         s = p.getString("greet",gM1Cfg.greetText);  snprintf(gM1Cfg.greetText, sizeof(gM1Cfg.greetText), "%s", s.c_str());
@@ -51,6 +61,7 @@ void m1ConfigLoad() {
 void m1ConfigSave() {
     Preferences p;
     if (p.begin("mark1", false)) {
+        p.putBool("wcustom", gUsingCustomWifi);
         p.putString("ssid",  gM1Cfg.wifiSsid);
         p.putString("pass",  gM1Cfg.wifiPass);
         p.putString("tts",   gM1Cfg.ttsUrl);
@@ -71,31 +82,135 @@ void m1ConfigSave() {
 void m1ConfigSaveWifi(const char* ssid, const char* pass) {
     snprintf(gM1Cfg.wifiSsid, sizeof(gM1Cfg.wifiSsid), "%s", ssid ? ssid : "");
     snprintf(gM1Cfg.wifiPass, sizeof(gM1Cfg.wifiPass), "%s", pass ? pass : "");
+    gUsingCustomWifi = true;
     m1ConfigSave();
 }
 
+static void m1ConfigResetWifiDefaults() {
+    m1ApplyDefaultWifi();
+    Preferences p;
+    if (p.begin("mark1", false)) {
+        p.putBool("wcustom", false);
+        p.putString("ssid", gM1Cfg.wifiSsid);
+        p.putString("pass", gM1Cfg.wifiPass);
+        p.end();
+    }
+}
+
 // ============================================================================
-// 2. WiFiManager (STA DHCP + mDNS mark-i.local + Fallback Setup AP)
+// 2. WiFiManager (STA DHCP + mDNS mark-i.local + Async Scan + Web Serial API)
 // ============================================================================
-static bool     gWifiStarted    = false;
-static bool     gMdnsStarted    = false;
-static bool     gApFallback     = false;
-static uint32_t gLastWifiCheck  = 0;
+static bool     gWifiStarted      = false;
+static bool     gMdnsStarted      = false;
+static bool     gApFallback       = false;
+static bool     gWebServerRunning = false;
+static bool     gManualDisconnect = false;
+static bool     gWifiConnecting   = false;
+static uint32_t gConnectStartMs   = 0;
+static String   gConnectReqId     = "";
+static bool     gScanPending      = false;
+static String   gScanReqId        = "";
+static uint32_t gLastWifiTickMs   = 0;
+static uint32_t gLastReconnectMs  = 0;
+
+static int m1RssiToQuality(int rssi) {
+    if (rssi == 0) return 0;
+    if (rssi <= -100) return 0;
+    if (rssi >= -50) return 100;
+    return 2 * (rssi + 100);
+}
+
+static String m1EscJson(const char* s) {
+    String out;
+    if (!s) return out;
+    while (*s) {
+        char c = *s++;
+        if (c == '"' || c == '\\') { out += '\\'; out += c; }
+        else if (c == '\n') out += "\\n";
+        else if (c == '\r') out += "\\r";
+        else if ((uint8_t)c >= 0x20) out += c;
+    }
+    return out;
+}
+
+static void m1EmitSysInfoJson(const String& reqId) {
+    String j = "{\"event\":\"sys.info\"";
+    if (reqId.length() > 0) j += ",\"request_id\":\"" + m1EscJson(reqId.c_str()) + "\"";
+    j += ",\"firmware\":\"11. ILI9341 Standard + Sensor VL53L0X/VL53L1X + Smiley + Voz\"";
+    j += ",\"profile\":\"ili9341-mark1-voice\"";
+    j += ",\"version\":\"" FIRMWARE_VERSION "\"";
+    j += ",\"board\":\"ESP32-S3 N16R8\"";
+    j += ",\"wifi\":true,\"wifi_config\":true,\"audio\":true,\"tof\":true}";
+    Serial.println(j);
+}
+
+static void m1EmitWifiStatusJson(const String& reqId, const char* msg = nullptr) {
+    bool staConn = (WiFi.status() == WL_CONNECTED);
+    const char* st = "disconnected";
+    if (staConn) st = "connected";
+    else if (gWifiConnecting) st = "connecting";
+    else if (gApFallback) st = "ap_setup";
+
+    int rssi = staConn ? WiFi.RSSI() : 0;
+    int qual = staConn ? m1RssiToQuality(rssi) : 0;
+    int chan = staConn ? (int)WiFi.channel() : 0;
+    String ssid = staConn ? WiFi.SSID() : String(gM1Cfg.wifiSsid);
+    String ip   = staConn ? WiFi.localIP().toString() : (gApFallback ? WiFi.softAPIP().toString() : String("0.0.0.0"));
+    String gw   = staConn ? WiFi.gatewayIP().toString() : String("0.0.0.0");
+    String mask = staConn ? WiFi.subnetMask().toString() : String("0.0.0.0");
+    String mac  = WiFi.macAddress();
+
+    String j = "{\"event\":\"wifi.status\"";
+    if (reqId.length() > 0) j += ",\"request_id\":\"" + m1EscJson(reqId.c_str()) + "\"";
+    j += ",\"state\":\"" + String(st) + "\"";
+    j += ",\"connected\":" + String(staConn ? "true" : "false");
+    j += ",\"ssid\":\"" + m1EscJson(ssid.c_str()) + "\"";
+    j += ",\"ip\":\"" + ip + "\"";
+    j += ",\"mac\":\"" + mac + "\"";
+    j += ",\"gateway\":\"" + gw + "\"";
+    j += ",\"subnet\":\"" + mask + "\"";
+    j += ",\"rssi\":" + String(rssi);
+    j += ",\"quality\":" + String(qual);
+    j += ",\"hostname\":\"" M1_HOSTNAME "\"";
+    j += ",\"mdns\":\"" M1_HOSTNAME ".local\"";
+    j += ",\"channel\":" + String(chan);
+    j += ",\"webserver\":" + String(gWebServerRunning ? "true" : "false");
+    j += ",\"using_custom\":" + String(gUsingCustomWifi ? "true" : "false");
+    if (msg && msg[0]) j += ",\"message\":\"" + m1EscJson(msg) + "\"";
+    j += "}";
+    Serial.println(j);
+}
+
+static void m1StartStaConnect(const char* ssid, const char* pass, const String& reqId) {
+    gManualDisconnect = false;
+    gApFallback = false;
+    gMdnsStarted = false;
+    gWifiStarted = true;
+    gWifiConnecting = true;
+    gConnectStartMs = millis();
+    gConnectReqId = reqId;
+    MDNS.end();
+    WiFi.disconnect(false, false);
+    WiFi.mode(WIFI_STA);
+    WiFi.setHostname(M1_HOSTNAME);
+    if (pass && pass[0]) {
+        WiFi.begin(ssid, pass);
+    } else {
+        WiFi.begin(ssid);
+    }
+    Serial.printf("[WIFI] Connecting to '%s' (DHCP, hostname=%s)...\n", ssid, M1_HOSTNAME);
+}
 
 void m1WifiInit() {
     WiFi.setHostname(M1_HOSTNAME);
     if (strlen(gM1Cfg.wifiSsid) > 0 && strlen(gM1Cfg.wifiPass) > 0) {
-        Serial.printf("[WIFI] Connecting to '%s' (DHCP, hostname=%s)...\n", gM1Cfg.wifiSsid, M1_HOSTNAME);
-        WiFi.mode(WIFI_STA);
-        WiFi.begin(gM1Cfg.wifiSsid, gM1Cfg.wifiPass);
-        gWifiStarted = true;
-        gApFallback  = false;
+        m1StartStaConnect(gM1Cfg.wifiSsid, gM1Cfg.wifiPass, "");
     } else {
         // Safe local configuration portal when Wi-Fi password has not been set locally yet
         Serial.println("[WIFI] Wi-Fi password not yet configured in NVS.");
-        Serial.println("[WIFI] Configure via Serial: wifi Casa <sua_senha>");
+        Serial.println("[WIFI] Configure via WebFlash Wi-Fi Manager or Serial: wifi Casa <sua_senha>");
         Serial.printf("[WIFI] Or connect to setup AP '%s' and open http://192.168.4.1/\n", M1_SETUP_AP_SSID);
-        WiFi.mode(WIFI_AP);
+        WiFi.mode(WIFI_AP_STA);
         WiFi.softAP(M1_SETUP_AP_SSID);
         gApFallback = true;
     }
@@ -103,24 +218,74 @@ void m1WifiInit() {
 
 void m1WifiTick() {
     uint32_t now = millis();
-    if (now - gLastWifiCheck < 2500UL) return;
-    gLastWifiCheck = now;
+    if (now - gLastWifiTickMs < 350UL) return;
+    gLastWifiTickMs = now;
 
-    if (gApFallback) return;
+    // 1. Check non-blocking async Wi-Fi scan completion
+    if (gScanPending) {
+        int n = WiFi.scanComplete();
+        if (n >= 0) {
+            String j = "{\"event\":\"wifi.scan\"";
+            if (gScanReqId.length() > 0) j += ",\"request_id\":\"" + m1EscJson(gScanReqId.c_str()) + "\"";
+            j += ",\"networks\":[";
+            int limit = (n > 20) ? 20 : n;
+            for (int i = 0; i < limit; i++) {
+                if (i > 0) j += ",";
+                int rssi = WiFi.RSSI(i);
+                bool sec = (WiFi.encryptionType(i) != WIFI_AUTH_OPEN);
+                j += "{\"ssid\":\"" + m1EscJson(WiFi.SSID(i).c_str()) + "\"";
+                j += ",\"rssi\":" + String(rssi);
+                j += ",\"quality\":" + String(m1RssiToQuality(rssi));
+                j += ",\"channel\":" + String(WiFi.channel(i));
+                j += ",\"secure\":" + String(sec ? "true" : "false") + "}";
+            }
+            j += "]}";
+            Serial.println(j);
+            WiFi.scanDelete();
+            gScanPending = false;
+            gScanReqId = "";
+        } else if (n == WIFI_SCAN_FAILED) {
+            String j = "{\"event\":\"wifi.scan\",\"error\":\"scan_failed\",\"networks\":[]";
+            if (gScanReqId.length() > 0) j += ",\"request_id\":\"" + m1EscJson(gScanReqId.c_str()) + "\"";
+            j += "}";
+            Serial.println(j);
+            gScanPending = false;
+            gScanReqId = "";
+        }
+    }
 
-    if (WiFi.status() == WL_CONNECTED) {
-        if (!gMdnsStarted) {
-            Serial.printf("[WIFI] Connected to %s\n", gM1Cfg.wifiSsid);
-            Serial.printf("[WIFI] IP: %s (RSSI %d dBm)\n", WiFi.localIP().toString().c_str(), WiFi.RSSI());
+    if (gApFallback || gManualDisconnect) return;
+
+    wl_status_t st = WiFi.status();
+    if (st == WL_CONNECTED) {
+        if (!gMdnsStarted || gWifiConnecting) {
+            gWifiConnecting = false;
+            Serial.printf("[WIFI] Connected to %s\n", WiFi.SSID().c_str());
+            Serial.printf("[IP] %s (RSSI %d dBm)\n", WiFi.localIP().toString().c_str(), WiFi.RSSI());
+            MDNS.end();
             if (MDNS.begin(M1_HOSTNAME)) {
                 MDNS.addService("http", "tcp", 80);
                 Serial.printf("[WIFI] mDNS active: http://%s.local/\n", M1_HOSTNAME);
             }
             gMdnsStarted = true;
+            m1EmitWifiStatusJson(gConnectReqId, "Conectado com sucesso");
+            gConnectReqId = "";
         }
-    } else if (gWifiStarted) {
+    } else if (gWifiConnecting) {
+        if (st == WL_NO_SSID_AVAIL || st == WL_CONNECT_FAILED || (now - gConnectStartMs > 15000UL)) {
+            gWifiConnecting = false;
+            const char* reason = "Tempo esgotado ao conectar";
+            if (st == WL_NO_SSID_AVAIL) reason = "Rede SSID nao encontrada";
+            else if (st == WL_CONNECT_FAILED) reason = "Falha de autenticacao (verifique a senha)";
+            Serial.printf("[ERROR] Wi-Fi connection failed: %s\n", reason);
+            m1EmitWifiStatusJson(gConnectReqId, reason);
+            gConnectReqId = "";
+            gLastReconnectMs = now;
+        }
+    } else if (gWifiStarted && (now - gLastReconnectMs >= 8000UL)) {
+        gLastReconnectMs = now;
         gMdnsStarted = false;
-        Serial.printf("[WIFI] Reconnecting to %s...\n", gM1Cfg.wifiSsid);
+        Serial.printf("[WARN] Wi-Fi lost. Reconnecting to %s...\n", gM1Cfg.wifiSsid);
         WiFi.reconnect();
     }
 }
@@ -518,46 +683,184 @@ void m1WebInit() {
     });
 
     gServer.begin();
-    Serial.println("[WEB] HTTP server started on port 80");
+    gWebServerRunning = true;
+    Serial.println("[WIFI] HTTP server started on port 80");
 }
 
 void m1WebHandleClient() { gServer.handleClient(); }
 
 // ============================================================================
-// 4. Serial CLI & Entry Points (mark1Setup / mark1Loop)
+// 4. Serial CLI + Structured JSON Protocol & Entry Points
 // ============================================================================
 static String gM1SerialBuf;
+
+static void m1TriggerWifiScan(const String& reqId) {
+    if (gScanPending) {
+        Serial.println("{\"event\":\"wifi.scan\",\"error\":\"scan_in_progress\",\"networks\":[]}");
+        return;
+    }
+    if (WiFi.getMode() == WIFI_AP) {
+        WiFi.mode(WIFI_AP_STA);
+    } else if (WiFi.getMode() == WIFI_OFF) {
+        WiFi.mode(WIFI_STA);
+    }
+    int r = WiFi.scanNetworks(true, false);
+    if (r == WIFI_SCAN_RUNNING || r >= 0) {
+        gScanPending = true;
+        gScanReqId = reqId;
+        Serial.println("[WIFI] Async network scan started...");
+    } else {
+        String j = "{\"event\":\"wifi.scan\",\"error\":\"scan_start_failed\",\"networks\":[]";
+        if (reqId.length() > 0) j += ",\"request_id\":\"" + m1EscJson(reqId.c_str()) + "\"";
+        j += "}";
+        Serial.println(j);
+    }
+}
+
+static void handleM1JsonCommand(const String& line) {
+    String cmd, reqId;
+    if (!jsonGetString(line, "cmd", cmd)) return;
+    jsonGetString(line, "request_id", reqId);
+    cmd.toLowerCase();
+
+    if (cmd == "sys.info") {
+        m1EmitSysInfoJson(reqId);
+    } else if (cmd == "wifi.status" || cmd == "wifi.info" || cmd == "wifi.ip") {
+        m1EmitWifiStatusJson(reqId);
+    } else if (cmd == "wifi.scan") {
+        m1TriggerWifiScan(reqId);
+    } else if (cmd == "wifi.connect") {
+        String ssid, pass;
+        bool save = true;
+        if (!jsonGetString(line, "ssid", ssid) || ssid.length() == 0 || ssid.length() > 32) {
+            String j = "{\"event\":\"wifi.error\",\"error\":\"invalid_ssid\"";
+            if (reqId.length() > 0) j += ",\"request_id\":\"" + m1EscJson(reqId.c_str()) + "\"";
+            j += "}";
+            Serial.println(j);
+            return;
+        }
+        jsonGetString(line, "password", pass);
+        if (pass.length() > 63) {
+            String j = "{\"event\":\"wifi.error\",\"error\":\"password_too_long\"";
+            if (reqId.length() > 0) j += ",\"request_id\":\"" + m1EscJson(reqId.c_str()) + "\"";
+            j += "}";
+            Serial.println(j);
+            return;
+        }
+        jsonGetBool(line, "save", save);
+        snprintf(gM1Cfg.wifiSsid, sizeof(gM1Cfg.wifiSsid), "%s", ssid.c_str());
+        snprintf(gM1Cfg.wifiPass, sizeof(gM1Cfg.wifiPass), "%s", pass.c_str());
+        if (save) {
+            gUsingCustomWifi = true;
+            m1ConfigSave();
+        }
+        m1StartStaConnect(gM1Cfg.wifiSsid, gM1Cfg.wifiPass, reqId);
+        m1EmitWifiStatusJson(reqId, "Conectando...");
+    } else if (cmd == "wifi.disconnect") {
+        gManualDisconnect = true;
+        gWifiConnecting = false;
+        gMdnsStarted = false;
+        MDNS.end();
+        WiFi.disconnect(false, false);
+        Serial.println("[WIFI] Disconnected by user");
+        m1EmitWifiStatusJson(reqId, "Desconectado");
+    } else if (cmd == "wifi.reconnect") {
+        if (strlen(gM1Cfg.wifiSsid) == 0) {
+            m1EmitWifiStatusJson(reqId, "SSID nao configurado");
+            return;
+        }
+        m1StartStaConnect(gM1Cfg.wifiSsid, gM1Cfg.wifiPass, reqId);
+        m1EmitWifiStatusJson(reqId, "Reconectando...");
+    } else if (cmd == "wifi.save") {
+        String ssid, pass;
+        if (jsonGetString(line, "ssid", ssid) && ssid.length() > 0 && ssid.length() <= 32) {
+            snprintf(gM1Cfg.wifiSsid, sizeof(gM1Cfg.wifiSsid), "%s", ssid.c_str());
+        }
+        if (jsonGetString(line, "password", pass) && pass.length() <= 63) {
+            snprintf(gM1Cfg.wifiPass, sizeof(gM1Cfg.wifiPass), "%s", pass.c_str());
+        }
+        gUsingCustomWifi = true;
+        m1ConfigSave();
+        Serial.printf("[SUCCESS] Wi-Fi credentials saved in NVS (SSID: %s)\n", gM1Cfg.wifiSsid);
+        m1EmitWifiStatusJson(reqId, "Configuracao salva na NVS");
+    } else if (cmd == "wifi.reset") {
+        m1ConfigResetWifiDefaults();
+        Serial.println("[WIFI] Restored default Wi-Fi credentials (SSID: Casa)");
+        m1WifiInit();
+        m1EmitWifiStatusJson(reqId, "Credenciais padrao restauradas");
+    } else {
+        String j = "{\"event\":\"error\",\"error\":\"unknown_cmd\"";
+        if (reqId.length() > 0) j += ",\"request_id\":\"" + m1EscJson(reqId.c_str()) + "\"";
+        j += "}";
+        Serial.println(j);
+    }
+}
 
 static void handleM1Serial(String cmd) {
     cmd.trim();
     if (cmd.length() == 0) return;
+    if (cmd.charAt(0) == '{') {
+        handleM1JsonCommand(cmd);
+        return;
+    }
+
     String low = cmd; low.toLowerCase();
 
     if (low == "help" || low == "?") {
-        Serial.println("Mark I Commands: help | info | wifi <ssid> <pass> | tts <url> | speak <text> | test-audio | rot 0|1|2|3 | bgr | invert | reboot");
+        Serial.println("Mark I Commands: help | info | sys info | wifi status | wifi scan | wifi connect | wifi disconnect | wifi reconnect | wifi save | wifi reset | wifi ip | wifi info | wifi <ssid> <pass> | tts <url> | speak <text> | test-audio | rot 0|1|2|3 | bgr | invert | reboot");
+    } else if (low == "sys info") {
+        m1EmitSysInfoJson("");
     } else if (low == "info") {
         Serial.printf("[INFO] State=%s | IP=%s | RSSI=%d | ToF=%s (%.1f cm) | Heap=%lu KB | TTS=%s\n",
                       m1StateToStr(m1GetRobotState()), m1WifiGetIp().c_str(), m1WifiGetRssi(),
                       gM1Sensor.modelName, gM1Sensor.distanceCm,
                       (unsigned long)(ESP.getFreeHeap() / 1024UL), gM1Cfg.ttsUrl);
+    } else if (low == "wifi status" || low == "wifi info" || low == "wifi ip") {
+        m1EmitWifiStatusJson("");
+    } else if (low == "wifi scan") {
+        m1TriggerWifiScan("");
+    } else if (low == "wifi disconnect") {
+        gManualDisconnect = true;
+        gWifiConnecting = false;
+        gMdnsStarted = false;
+        MDNS.end();
+        WiFi.disconnect(false, false);
+        Serial.println("[WIFI] Disconnected");
+        m1EmitWifiStatusJson("", "Desconectado");
+    } else if (low == "wifi reconnect") {
+        m1StartStaConnect(gM1Cfg.wifiSsid, gM1Cfg.wifiPass, "");
+        m1EmitWifiStatusJson("", "Reconectando...");
+    } else if (low == "wifi save") {
+        m1ConfigSave();
+        Serial.println("[SUCCESS] Wi-Fi configuration saved in NVS");
+        m1EmitWifiStatusJson("", "Salvo na NVS");
+    } else if (low == "wifi reset") {
+        m1ConfigResetWifiDefaults();
+        Serial.println("[WIFI] Default Wi-Fi restored (SSID: Casa)");
+        m1WifiInit();
+        m1EmitWifiStatusJson("", "Credenciais padrao restauradas");
     } else if (low.startsWith("wifi ")) {
         String rest = cmd.substring(5);
         int sp = rest.indexOf(' ');
         if (sp > 0) {
             String ssid = rest.substring(0, sp);
             String pass = rest.substring(sp + 1);
-            m1ConfigSaveWifi(ssid.c_str(), pass.c_str());
-            Serial.printf("[WIFI] Saved SSID '%s' to NVS. Rebooting...\n", ssid.c_str());
-            delay(300);
-            ESP.restart();
+            if (ssid.length() <= 32 && pass.length() <= 63) {
+                m1ConfigSaveWifi(ssid.c_str(), pass.c_str());
+                Serial.printf("[WIFI] Saved SSID '%s' to NVS. Connecting...\n", ssid.c_str());
+                m1StartStaConnect(gM1Cfg.wifiSsid, gM1Cfg.wifiPass, "");
+                m1EmitWifiStatusJson("", "Conectando...");
+            } else {
+                Serial.println("[ERROR] SSID (max 32) or password (max 63) out of bounds");
+            }
         } else {
-            Serial.println("[ERR] Usage: wifi <ssid> <password>");
+            Serial.println("[WARN] Usage: wifi <ssid> <password> | wifi status | wifi scan | wifi reset");
         }
     } else if (low.startsWith("tts ")) {
         String url = cmd.substring(4); url.trim();
         snprintf(gM1Cfg.ttsUrl, sizeof(gM1Cfg.ttsUrl), "%s", url.c_str());
         m1ConfigSave();
-        Serial.printf("[TTS] Backend URL saved: %s\n", gM1Cfg.ttsUrl);
+        Serial.printf("[AUDIO] TTS Backend URL saved: %s\n", gM1Cfg.ttsUrl);
     } else if (low.startsWith("speak ")) {
         m1TtsEnqueue(cmd.substring(6).c_str());
     } else if (low == "test-audio") {
@@ -609,7 +912,7 @@ void mark1Loop() {
         if (c == '\n') {
             handleM1Serial(gM1SerialBuf);
             gM1SerialBuf = "";
-        } else if (gM1SerialBuf.length() < 160) {
+        } else if (gM1SerialBuf.length() < 384) {
             gM1SerialBuf += c;
         }
     }

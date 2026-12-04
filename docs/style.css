@@ -32,7 +32,7 @@ a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
 .container {
-  max-width: 1180px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 0 20px;
 }
@@ -348,13 +348,306 @@ section { margin: 26px 0; }
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 12px;
-  height: 260px;
+  height: 400px;
+  min-height: 350px;
   overflow-y: auto;
   font-family: var(--mono);
   font-size: 0.8rem;
+  line-height: 1.48;
   color: #cbd5e1;
   white-space: pre-wrap;
+  word-break: break-word;
 }
+
+.control-center {
+  padding-top: 22px;
+  display: grid;
+  grid-template-columns: 60fr 40fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.control-center.serial-expanded {
+  grid-template-columns: 1fr;
+}
+
+.control-center.serial-expanded .serial-output {
+  height: 560px;
+}
+
+.card-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.serial-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+}
+
+.serial-toggles {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.serial-toggles label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.serial-toggles select {
+  background: #060a12;
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+}
+
+.serial-counters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+}
+
+.pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #060a12;
+  color: var(--text-muted);
+}
+
+.pill-info { color: #38bdf8; border-color: rgba(56, 189, 248, 0.35); }
+.pill-warn { color: #fb923c; border-color: rgba(251, 146, 60, 0.35); }
+.pill-err  { color: #f87171; border-color: rgba(248, 113, 113, 0.35); }
+
+/* Log Category Colors */
+.log-line { display: block; }
+.log-ts { color: #64748b; margin-right: 6px; user-select: none; }
+.log-BOOT    { color: #f8fafc; }
+.log-WIFI    { color: #38bdf8; }
+.log-IP      { color: #4ade80; font-weight: 600; }
+.log-TFT     { color: #c084fc; }
+.log-TOF     { color: #facc15; }
+.log-AUDIO   { color: #2dd4bf; }
+.log-ERROR   { color: #f87171; font-weight: 600; }
+.log-WARN    { color: #fb923c; }
+.log-SUCCESS { color: #22c55e; font-weight: 600; }
+.log-INFO    { color: #cbd5e1; }
+
+/* Wi-Fi Manager Panel */
+.wifi-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+}
+
+.wifi-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #64748b;
+}
+
+.wifi-status-pill.st-connected { color: #4ade80; border-color: rgba(74, 222, 128, 0.4); background: rgba(34, 197, 94, 0.12); }
+.wifi-status-pill.st-connected .wifi-dot { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+.wifi-status-pill.st-connecting { color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); background: rgba(245, 158, 11, 0.12); }
+.wifi-status-pill.st-connecting .wifi-dot { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
+.wifi-status-pill.st-disconnected { color: #f87171; border-color: rgba(248, 113, 113, 0.4); background: rgba(239, 68, 68, 0.12); }
+.wifi-status-pill.st-disconnected .wifi-dot { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+.wifi-status-pill.st-unavailable { color: #94a3b8; border-color: rgba(148, 163, 184, 0.35); }
+.wifi-status-pill.st-unavailable .wifi-dot { background: #64748b; }
+
+.wifi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.wifi-metric {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 7px 10px;
+}
+
+.wifi-metric small {
+  display: block;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.wifi-metric strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  color: #f8fafc;
+  word-break: break-all;
+}
+
+.signal-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 13px;
+}
+
+.signal-bars i {
+  display: block;
+  width: 3px;
+  border-radius: 1px;
+  background: #334155;
+}
+.signal-bars i:nth-child(1) { height: 4px; }
+.signal-bars i:nth-child(2) { height: 7px; }
+.signal-bars i:nth-child(3) { height: 10px; }
+.signal-bars i:nth-child(4) { height: 13px; }
+.signal-bars i.on { background: #22c55e; }
+.signal-bars.weak i.on { background: #f59e0b; }
+.signal-bars.poor i.on { background: #ef4444; }
+
+.wifi-quick-access {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.wifi-quick-access .btn[aria-disabled="true"] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.wifi-config-box {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.wifi-config-box h4 {
+  margin: 0 0 10px;
+  font-size: 0.94rem;
+  color: #f8fafc;
+}
+
+.wifi-form-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.wifi-form-row input {
+  flex: 1;
+  background: #060a12;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 0.84rem;
+}
+
+.wifi-actions-grid {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.btn-danger {
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #fca5a5;
+}
+.btn-danger:hover { border-color: #ef4444; color: #fff; }
+
+.btn-success {
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  border-color: #4ade80;
+  color: #fff;
+}
+
+.wifi-scan-list {
+  margin: 8px 0 10px;
+  max-height: 150px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.wifi-net-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #060a12;
+  cursor: pointer;
+  font-size: 0.8rem;
+  transition: border-color 0.15s ease;
+}
+
+.wifi-net-item:hover { border-color: var(--accent); }
+.wifi-net-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.wifi-feedback {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.wifi-feedback.ok { border-color: rgba(34, 197, 94, 0.45); color: #86efac; background: rgba(34, 197, 94, 0.08); }
+.wifi-feedback.warn { border-color: rgba(245, 158, 11, 0.45); color: #fde68a; background: rgba(245, 158, 11, 0.08); }
+.wifi-feedback.err { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; background: rgba(239, 68, 68, 0.08); }
 
 .serial-input-row {
   display: flex;
@@ -484,8 +777,9 @@ footer {
   gap: 12px;
 }
 
-@media (max-width: 900px) {
-  .hero, .grid-2, .diagram-grid { grid-template-columns: 1fr; }
+@media (max-width: 980px) {
+  .control-center, .hero, .grid-2, .diagram-grid { grid-template-columns: 1fr; }
+  .serial-output { height: 300px; min-height: 260px; }
 }
 
 /* Guia de montagem dos perfis ToF */

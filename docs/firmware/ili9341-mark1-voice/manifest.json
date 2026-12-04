@@ -1,6 +1,6 @@
 {
   "name": "Project Mark I \u2014 ILI9341 + ToF + Smiley + MAX98357A Voice + Wi-Fi",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "home_assistant_domain": "esphome",
   "new_install_prompt_erase": false,
   "builds": [
