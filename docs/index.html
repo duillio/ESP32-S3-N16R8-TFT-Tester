@@ -440,6 +440,190 @@
     </section>
 
     <!-- Wiring Diagram & GPIO Table (Original TFT-Only) -->
+    <section id="hardware-tof" class="card tof-guide" aria-label="Hardware &amp; Wiring Guide">
+<h2>Hardware &amp; Wiring Guide</h2>
+<h3 class="section-title">Montagem com ESP32-S3, ILI9341 e sensor ToF</h3>
+<p>Os perfis 9 e 10 usam a mesma montagem. Separe um ESP32-S3 N16R8 (16 MB de flash e 8 MB de PSRAM), um TFT SPI ILI9341 de 240 × 320 pixels, um módulo VL53L0X ou VL53L1X compatível com alimentação de 3,3 V, protoboard, jumpers e cabo USB de dados.</p>
+<p><a href="images/montagem-tof.png"><img alt="Montagem lógica com protoboard, alimentação compartilhada, display SPI e sensor I²C" src="images/montagem-tof.png" /></a></p>
+<h3>Monte com a placa desligada</h3>
+<ol>
+<li>Leve 3V3 ao barramento positivo e GND ao negativo da protoboard. Verifique a continuidade de cada trilho com a alimentação desligada. Se houver uma interrupção entre dois trechos utilizados, una positivo a positivo e terra a terra.</li>
+<li>Conecte o display conforme a tabela. Distribua 3,3 V para VCC e LED e ligue GND ao terra comum. Confira os nomes impressos nos módulos, pois a posição física pode variar.</li>
+<li>Use quatro jumpers para o ToF. O GPIO1 <strong>do ESP32-S3</strong> recebe SDA. O GPIO1 <strong>do módulo ToF</strong> é uma saída de interrupção e fica livre, assim como XSHUT.</li>
+<li>Confira os dois barramentos e a polaridade antes de conectar o USB. O display usa SPI e o sensor usa I²C a 100 kHz.</li>
+</ol>
+<h4>Display ILI9341</h4>
+<table>
+<thead>
+<tr>
+<th>Pino</th>
+<th>Terminal</th>
+<th>ESP32-S3</th>
+<th>Cor sugerida</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01</td>
+<td>VCC</td>
+<td>3V3</td>
+<td>Vermelho</td>
+</tr>
+<tr>
+<td>02</td>
+<td>GND</td>
+<td>GND</td>
+<td>Preto</td>
+</tr>
+<tr>
+<td>03</td>
+<td>CS</td>
+<td>GPIO10</td>
+<td>Amarelo</td>
+</tr>
+<tr>
+<td>04</td>
+<td>RESET</td>
+<td>GPIO14</td>
+<td>Roxo</td>
+</tr>
+<tr>
+<td>05</td>
+<td>DC</td>
+<td>GPIO9</td>
+<td>Laranja</td>
+</tr>
+<tr>
+<td>06</td>
+<td>SDI/MOSI</td>
+<td>GPIO11</td>
+<td>Verde</td>
+</tr>
+<tr>
+<td>07</td>
+<td>SCK</td>
+<td>GPIO12</td>
+<td>Azul</td>
+</tr>
+<tr>
+<td>08</td>
+<td>LED</td>
+<td>3V3</td>
+<td>Vermelho</td>
+</tr>
+<tr>
+<td>09</td>
+<td>SDO/MISO</td>
+<td>GPIO13</td>
+<td>Turquesa</td>
+</tr>
+</tbody>
+</table>
+<h4>Sensor VL53L0X ou VL53L1X</h4>
+<table>
+<thead>
+<tr>
+<th>Pino</th>
+<th>Terminal</th>
+<th>ESP32-S3</th>
+<th>Cor sugerida</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01</td>
+<td>VIN</td>
+<td>3V3</td>
+<td>Vermelho</td>
+</tr>
+<tr>
+<td>02</td>
+<td>GND</td>
+<td>GND</td>
+<td>Preto</td>
+</tr>
+<tr>
+<td>03</td>
+<td>SCL</td>
+<td>GPIO2</td>
+<td>Amarelo</td>
+</tr>
+<tr>
+<td>04</td>
+<td>SDA</td>
+<td>GPIO1</td>
+<td>Verde</td>
+</tr>
+<tr>
+<td>05</td>
+<td>GPIO1</td>
+<td>Livre</td>
+<td>—</td>
+</tr>
+<tr>
+<td>06</td>
+<td>XSHUT</td>
+<td>Livre</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p><a href="wiring.svg">Diagrama do display</a> · <a href="images/esp32s3-tof-wiring.svg">Sensor e quatro jumpers</a> · <a href="images/esp32s3-ili9341-tof-wiring.svg">Display e sensor juntos</a> · <a href="images/montagem-tof.png">Montagem com protoboard</a></p>
+<h3>Escolha e instale o firmware</h3>
+<ol>
+<li>Abra o <a href="#flasher">WebFlash</a> no Chrome ou Edge em um computador. Conecte a placa com o cabo de dados e feche outros monitores que estejam usando a porta serial.</li>
+<li>Selecione <strong>9. ILI9341 Standard + Sensor VL53L0X/VL53L1X</strong> para conferir a montagem. Clique em <strong>Instalar Firmware no ESP32-S3</strong>, escolha a porta da placa e acompanhe a gravação até o fim.</li>
+<li>Aproxime um objeto a menos de 60 cm. O painel mostra distância em centímetros, medidor semicircular e estado de presença. Afaste o objeto além de 65 cm e aguarde a atualização. Entre os limiares, o estado anterior é preservado.</li>
+<li>Para usar o personagem, repita a instalação com <strong>10. ILI9341 Standard + Sensor VL53L0X/VL53L1X + Smiley</strong>. Sobre fundo preto, o rosto amarelo pisca e exibe “Estou sozinho” em branco. Ao detectar proximidade, ele sorri, acena e exibe “OIeeee” em verde-menta.</li>
+</ol>
+<p><img alt="Prévia ilustrativa das duas expressões do perfil 10" src="images/smiley.svg" /></p>
+<h3>Como a distância vira presença</h3>
+<p>O sensor emite luz laser infravermelha e estima a distância pelo tempo de ida e volta da luz refletida (Time of Flight). Os dois modelos respondem normalmente em <code>0x29</code> no I²C. O firmware lê os registradores de identificação e inicia o driver correspondente. O alcance nominal é de até 2 m para o VL53L0X e até 4 m para o VL53L1X. Luz ambiente intensa, inclinação e refletividade do alvo podem reduzir o alcance útil.</p>
+<p>Qualquer objeto próximo pode acionar a presença. Ambos os perfis filtram as medidas e exigem leituras consecutivas para mudar de estado. Com os limites padrão, a aproximação conta a partir de 60 cm inclusive e o afastamento acima de 65 cm ou fora de alcance. Uma leitura inválida isolada não equivale a afastamento.</p>
+<h3>Diagnóstico com o perfil 9</h3>
+<p>Abra o monitor serial a <strong>115200 baud</strong> e clique em <strong>Conectar Porta COM</strong>. Reinicie a placa para acompanhar a sequência de inicialização. Use <code>info</code> para consultar o modelo identificado e os registradores. No perfil 9, <code>scan</code> solicita uma nova busca e <code>reinit</code> reinicializa o sensor.</p>
+<table>
+<thead>
+<tr>
+<th>Sintoma</th>
+<th>O que conferir</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Display branco</td>
+<td>Verifique VCC, LED e GND, depois CS, RESET, DC e os sinais SPI. Use a tabela do ILI9341 dos perfis 9 e 10.</td>
+</tr>
+<tr>
+<td>Sensor ausente ou sem resposta em 0x29</td>
+<td>Confira 3,3 V, terra comum, continuidade dos trilhos e SDA/SCL. Verifique os pull-ups do módulo para 3,3 V. Procure <code>[I2C] Found 0x29</code> após a varredura.</td>
+</tr>
+<tr>
+<td>Há resposta, mas o modelo é desconhecido</td>
+<td>Confira a identificação no log. No VL53L0X, os registradores 0xC0 e 0xC1 retornam 0xEE e 0xAA. No VL53L1X, 0x010F e 0x0110 retornam 0xEA e 0xCC.</td>
+</tr>
+<tr>
+<td>Distância instável</td>
+<td>Teste com um alvo fixo de frente para o sensor, em luz indireta. Compare as mensagens <code>[DISTANCE]</code> e <code>[PRESENCE]</code> com o painel.</td>
+</tr>
+<tr>
+<td>Presença oscila</td>
+<td>Teste primeiro bem abaixo de 60 cm e depois acima de 65 cm. Confira os limites configurados e mantenha o alvo parado por várias leituras.</td>
+</tr>
+<tr>
+<td>Firmware antigo após a instalação</td>
+<td>Confira o perfil selecionado e a versão em <strong>Ver manifest.json</strong>. Recarregue o WebFlash sem cache, reinstale e confira a identificação no log de inicialização.</td>
+</tr>
+</tbody>
+</table>
+<p>Se a comunicação cair, o firmware volta a procurar o sensor em intervalos de cerca de três segundos. A ordem de diagnóstico é alimentação, endereço I²C, identificação do modelo e, por fim, leituras válidas de distância.</p>
+<details><summary>Ampliar ou baixar os diagramas</summary><ul><li>Montagem com protoboard · <a href="images/montagem-tof.png">Ampliar</a> · <a href="images/montagem-tof.png" download>Baixar PNG</a></li>
+<li>Quatro jumpers do sensor · <a href="images/esp32s3-tof-wiring.svg">Ampliar</a> · <a href="images/esp32s3-tof-wiring.svg" download>Baixar SVG</a></li>
+<li>Display e sensor · <a href="images/esp32s3-ili9341-tof-wiring.svg">Ampliar</a> · <a href="images/esp32s3-ili9341-tof-wiring.svg" download>Baixar SVG</a></li>
+<li>Display ILI9341 · <a href="wiring.svg">Ampliar</a> · <a href="wiring.svg" download>Baixar SVG</a></li>
+</ul></details>
+</section>
+
     <section id="wiring" class="card">
       <h3 class="section-title">Diagrama de Ligação TFT Original (Perfis 1 a 5 — Somente Display)</h3>
       <img src="wiring.svg" alt="Diagrama de ligação ESP32-S3 N16R8 para Display 2.4 TFT SPI" class="wiring-img" />

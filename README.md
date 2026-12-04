@@ -104,13 +104,7 @@ Todos os perfis preservam exatamente esta pinagem, evitando pinos reservados à 
 
 Mantém **100% da pinagem original do display TFT** (`CS=10`, `DC=9`, `RST=14`, `MOSI=11`, `SCK=12`, `MISO=13`) e adiciona apenas 4 fios I²C (3,3 V). Consulte também o guia completo em [docs/tof-sensor-guide.md](docs/tof-sensor-guide.md).
 
-| Sensor ToF | ESP32-S3 | Observação |
-|---|---|---|
-| `VIN` | `3V3` | Alimentação 3,3 V compartilhada |
-| `GND` | `GND` | Terra comum |
-| `SDA` | `GPIO1` | Barramento I²C (100 kHz, endereço `0x29`) |
-| `SCL` | `GPIO2` | Barramento I²C |
-| `GPIO1` / `XSHUT` | *Não conectado* | Manter desconectados |
+**[Abrir o guia de montagem e instalação no WebFlash](https://duillio.github.io/ESP32-S3-N16R8-TFT-Tester/#hardware-tof)** · [Consultar tabelas, diagramas e diagnóstico no GitHub](docs/guia-tof.md)
 
 - **Identificação automática via registradores oficiais ST (não apenas endereço `0x29`):**
   - **VL53L0X (até ~200 cm):** leitura de 8 bits nos registradores `0xC0` (`0xEE`) e `0xC1` (`0xAA`).

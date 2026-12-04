@@ -487,3 +487,18 @@ footer {
 @media (max-width: 900px) {
   .hero, .grid-2, .diagram-grid { grid-template-columns: 1fr; }
 }
+
+/* Guia de montagem dos perfis ToF */
+.tof-guide { scroll-margin-top: 6rem; overflow-wrap: anywhere; }
+.tof-guide p, .tof-guide ol { max-width: 80ch; }
+.tof-guide img { display: block; max-width: 100%; height: auto; margin: 1rem 0; }
+.tof-guide img[src$="smiley.svg"] { width: min(100%, 32rem); }
+.tof-guide table { width: 100%; border-collapse: collapse; margin: 1rem 0 1.5rem; }
+.tof-guide th, .tof-guide td { text-align: left; padding: .45rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.tof-guide th { color: var(--accent); }
+.tof-guide li + li { margin-top: .4rem; }
+.tof-guide summary { cursor: pointer; color: var(--accent); }
+@media (max-width: 540px) {
+  .tof-guide td, .tof-guide th { padding: .3rem; font-size: .875rem; }
+  .tof-guide ol { padding-left: 1.25rem; }
+}
