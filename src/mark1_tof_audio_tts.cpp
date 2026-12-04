@@ -229,17 +229,20 @@ static volatile bool gStopFlag  = false;
 static uint32_t  gCurrentRate   = M1_AUDIO_RATE;
 
 bool m1AudioInit() {
-    Serial.printf("[I2S] BCLK=%d LRC=%d DOUT=%d\n", M1_I2S_BCLK, M1_I2S_LRC, M1_I2S_DOUT);
+    Serial.printf("[AUDIO] Init I2S MAX98357A: BCLK=GPIO%d LRC=GPIO%d DOUT=GPIO%d\n",
+                  M1_I2S_BCLK, M1_I2S_LRC, M1_I2S_DOUT);
     gI2s.end();
     gI2s.setPins(M1_I2S_BCLK, M1_I2S_LRC, M1_I2S_DOUT);
-    if (!gI2s.begin(I2S_MODE_STD, M1_AUDIO_RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO)) {
+    // Stereo mode with duplicated L+R samples guarantees MAX98357A outputs audio
+    // regardless of whether SD pin selects Left, Right, or (L+R)/2.
+    if (!gI2s.begin(I2S_MODE_STD, M1_AUDIO_RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO)) {
         gAudioReady = false;
-        Serial.println("[ERR] Failed to initialize I2S for MAX98357A");
+        Serial.println("[ERROR] Failed to initialize I2S for MAX98357A");
         return false;
     }
     gCurrentRate = M1_AUDIO_RATE;
     gAudioReady  = true;
-    Serial.println("[AUDIO] MAX98357A interface initialized (24 kHz 16-bit mono)");
+    Serial.println("[AUDIO] MAX98357A interface initialized (24 kHz 16-bit stereo L+R)");
     return true;
 }
 
@@ -257,7 +260,7 @@ void m1AudioSetVolume(uint8_t vol0to100) {
 static void configureSampleRateIfNeeded(uint32_t rate) {
     if (rate < 8000 || rate > 48000) rate = M1_AUDIO_RATE;
     if (rate != gCurrentRate && gAudioReady) {
-        gI2s.configureTX(rate, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO);
+        gI2s.configureTX(rate, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO);
         gCurrentRate = rate;
     }
 }
@@ -267,14 +270,14 @@ bool m1AudioPlayTestChime() {
     configureSampleRateIfNeeded(M1_AUDIO_RATE);
     gStopFlag     = false;
     gAudioPlaying = true;
-    Serial.println("[AUDIO] Playing MAX98357A test chime (523 Hz -> 784 Hz)");
+    Serial.println("[AUDIO] Playing MAX98357A test chime (523 Hz -> 784 Hz, stereo L+R)");
 
     const float freqs[2] = { 523.25f, 783.99f };
-    int16_t buf[256];
-    float gain = (gM1Cfg.volume / 100.0f) * 14000.0f;
+    int16_t buf[512]; // 256 stereo frames (L+R)
+    float gain = (gM1Cfg.volume / 100.0f) * 18000.0f;
 
     for (int n = 0; n < 2 && !gStopFlag; ++n) {
-        uint32_t totalSamples = (M1_AUDIO_RATE * 160UL) / 1000UL;
+        uint32_t totalSamples = (M1_AUDIO_RATE * 220UL) / 1000UL;
         uint32_t idx = 0;
         while (idx < totalSamples && !gStopFlag) {
             size_t chunk = min((size_t)256, (size_t)(totalSamples - idx));
@@ -283,17 +286,19 @@ bool m1AudioPlayTestChime() {
                 if (idx + i < 400) env = (float)(idx + i) / 400.0f;
                 if (totalSamples - (idx + i) < 400) env = (float)(totalSamples - (idx + i)) / 400.0f;
                 float s = sinf(2.0f * 3.1415926f * freqs[n] * (float)(idx + i) / (float)M1_AUDIO_RATE);
-                buf[i] = (int16_t)(s * gain * env);
+                int16_t v = (int16_t)(s * gain * env);
+                buf[i * 2]     = v;
+                buf[i * 2 + 1] = v;
             }
-            gI2s.write(buf, chunk * sizeof(int16_t));
+            gI2s.write((const uint8_t*)buf, chunk * 2 * sizeof(int16_t));
             idx += chunk;
         }
     }
 
-    // Flush short silence so amplifier settles cleanly
     memset(buf, 0, sizeof(buf));
-    gI2s.write(buf, sizeof(buf));
+    gI2s.write((const uint8_t*)buf, sizeof(buf));
     gAudioPlaying = false;
+    Serial.println("[AUDIO] Test chime completed");
     return true;
 }
 
@@ -333,9 +338,11 @@ bool m1AudioStreamWavFromClient(Client* stream, int contentLength, void (*servic
     gAudioPlaying = true;
 
     uint8_t  rawBuf[1024];
-    int16_t  outBuf[512];
+    int16_t  outBuf[1024]; // Up to 512 stereo frames (L+R)
     int      remaining = (contentLength > 44) ? (contentLength - 44) : -1;
     uint32_t idleStart = millis();
+    uint32_t playStart = millis();
+    size_t   totalWritten = 0;
     float    volScale  = gM1Cfg.volume / 100.0f;
 
     while (!gStopFlag && (remaining != 0)) {
@@ -368,26 +375,29 @@ bool m1AudioStreamWavFromClient(Client* stream, int contentLength, void (*servic
                 int32_t s = (int32_t)((float)in16[i] * volScale);
                 if (s > 32767) s = 32767;
                 if (s < -32768) s = -32768;
-                outBuf[outCount++] = (int16_t)s;
+                outBuf[outCount++] = (int16_t)s; // Left
+                outBuf[outCount++] = (int16_t)s; // Right
                 sumSq += (uint64_t)((int64_t)s * (int64_t)s);
             }
         } else {
-            // Downmix stereo to mono cleanly
             const int16_t* in16 = reinterpret_cast<const int16_t*>(rawBuf);
             size_t frames = n / 4;
             for (size_t i = 0; i < frames; ++i) {
-                int32_t mono = ((int32_t)in16[i * 2] + (int32_t)in16[i * 2 + 1]) / 2;
-                int32_t s = (int32_t)((float)mono * volScale);
-                if (s > 32767) s = 32767;
-                if (s < -32768) s = -32768;
-                outBuf[outCount++] = (int16_t)s;
-                sumSq += (uint64_t)((int64_t)s * (int64_t)s);
+                int32_t l = (int32_t)((float)in16[i * 2] * volScale);
+                int32_t r = (int32_t)((float)in16[i * 2 + 1] * volScale);
+                l = constrain(l, -32768, 32767);
+                r = constrain(r, -32768, 32767);
+                outBuf[outCount++] = (int16_t)l;
+                outBuf[outCount++] = (int16_t)r;
+                int32_t m = (l + r) / 2;
+                sumSq += (uint64_t)((int64_t)m * (int64_t)m);
             }
         }
 
         if (outCount > 0) {
             // Approximate RMS amplitude -> 0..4 mouth openness
-            float rms = sqrtf((float)(sumSq / outCount));
+            size_t monoFrames = outCount / 2;
+            float rms = sqrtf((float)(sumSq / monoFrames));
             uint8_t lvl = 0;
             if (rms > 6500.0f)      lvl = 4;
             else if (rms > 3500.0f) lvl = 3;
@@ -395,16 +405,17 @@ bool m1AudioStreamWavFromClient(Client* stream, int contentLength, void (*servic
             else if (rms > 450.0f)  lvl = 1;
             m1SmileySetMouthLevel(lvl);
 
-            gI2s.write(outBuf, outCount * sizeof(int16_t));
+            totalWritten += gI2s.write((const uint8_t*)outBuf, outCount * sizeof(int16_t));
         }
     }
 
     // Flush short silence & close mouth
     memset(outBuf, 0, sizeof(outBuf));
-    gI2s.write(outBuf, 256 * sizeof(int16_t));
+    gI2s.write((const uint8_t*)outBuf, 512 * sizeof(int16_t));
     m1SmileySetMouthLevel(0);
     gAudioPlaying = false;
-    Serial.println("[AUDIO] Playback completed");
+    Serial.printf("[AUDIO] Playback completed (%u bytes I2S in %lu ms)\n",
+                  (unsigned)totalWritten, (unsigned long)(millis() - playStart));
     return !gStopFlag;
 }
 
