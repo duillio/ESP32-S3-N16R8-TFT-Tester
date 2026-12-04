@@ -97,11 +97,12 @@ Todos os perfis preservam exatamente esta pinagem, evitando pinos reservados à 
 | `ov5640-tft-live` | `OV5640 + ILI9341` | 40 MHz | **Novo** — Câmera ao vivo no TFT 2,4" (320×240, HUD/FPS, GPIOs livres) |
 | `ov5640-wifi` | `OV5640 + Wi-Fi` | N/A | Servidor MJPEG local (`192.168.4.1`) + fotos `.JPG` |
 | `ili9341-tof` | `ILI9341 + VL53L0X/VL53L1X` | 10 MHz | Dashboard ToF (240×320 retrato), presença 60/65 cm e autodetecção I²C |
-| `ili9341-tof-smiley` | `ILI9341 + VL53L0X/VL53L1X` | 10 MHz | **Novo** — Rosto de robô animado ("Estou sozinho" / "OIeeee" com sorriso e aceno) |
+| `ili9341-tof-smiley` | `ILI9341 + VL53L0X/VL53L1X` | 10 MHz | Rosto de robô animado ("Estou sozinho" / "OIeeee" com sorriso e aceno) |
+| `ili9341-mark1-voice` | `ILI9341 + ToF + MAX98357A` | 10 MHz | **Novo (Mark I)** — Smiley + Voz pt-BR (I²S), Wi-Fi (`http://mark-i.local`), UI Web & API REST |
 
-### Pinagem do Sensor ToF VL53L0X / VL53L1X (Perfil 9 — `ili9341-tof`)
+### Pinagem do Sensor ToF VL53L0X / VL53L1X (Perfis 9, 10 e 11)
 
-Mantém **100% da pinagem original do display TFT** (`CS=10`, `DC=9`, `RST=14`, `MOSI=11`, `SCK=12`, `MISO=13`) e adiciona apenas 4 fios I²C (3,3 V):
+Mantém **100% da pinagem original do display TFT** (`CS=10`, `DC=9`, `RST=14`, `MOSI=11`, `SCK=12`, `MISO=13`) e adiciona apenas 4 fios I²C (3,3 V). Consulte também o guia completo em [docs/tof-sensor-guide.md](docs/tof-sensor-guide.md).
 
 | Sensor ToF | ESP32-S3 | Observação |
 |---|---|---|
@@ -112,8 +113,45 @@ Mantém **100% da pinagem original do display TFT** (`CS=10`, `DC=9`, `RST=14`, 
 | `GPIO1` / `XSHUT` | *Não conectado* | Manter desconectados |
 
 - **Identificação automática via registradores oficiais ST (não apenas endereço `0x29`):**
-  - **VL53L0X (até 200 cm):** leitura de 8 bits nos registradores `0xC0` (`0xEE`) e `0xC1` (`0xAA`).
-  - **VL53L1X (até 400 cm):** leitura de 16 bits nos registradores `0x010F..0x0110` (`0xEACC`).
+  - **VL53L0X (até ~200 cm):** leitura de 8 bits nos registradores `0xC0` (`0xEE`) e `0xC1` (`0xAA`).
+  - **VL53L1X (até ~400 cm):** leitura de 16 bits nos registradores `0x010F..0x0110` (`0xEACC`).
+- **Observação:** o sensor ToF mede distância de **objetos** à sua frente (≤ 60 cm ativa presença; ≥ 65 cm retorna à espera), não distinguindo pessoas de objetos.
+
+#### Diagramas Visuais (ToF + ILI9341 + Protoboard + Smiley)
+
+![ESP32-S3 + Sensor ToF](docs/images/esp32s3-tof-wiring.svg)
+![ESP32-S3 + ILI9341 + Sensor ToF](docs/images/esp32s3-ili9341-tof-wiring.svg)
+![Referência Lógica ESP32-S3 + ILI9341 + ToF](docs/images/esp32s3-ili9341-tof-reference.png)
+![Montagem Completa em Protoboard](docs/images/esp32s3-breadboard-complete.svg)
+![Estados Visuais do Smiley](docs/images/smiley-states-preview.svg)
+
+---
+
+### Projeto Mark I — Firmware 11 (`11. ILI9341 Standard + Sensor VL53L0X/VL53L1X + Smiley + Voz`)
+
+O **Firmware 11 (`ili9341-mark1-voice`)** evolui o Smiley para um robô falante em **Português Brasileiro (pt-BR)** com conectividade **Wi-Fi**, interface web embarcada (`MARK I — AI Robot Control`) e **API REST local**.
+
+#### Pinagem do Amplificador I²S MAX98357A (Firmware 11)
+
+| MAX98357A | ESP32-S3 | Função |
+|---|---|---|
+| `BCLK` | `GPIO4` | Bit Clock I²S |
+| `LRC` (`WS`) | `GPIO5` | Word Select / Left-Right Clock |
+| `DIN` | `GPIO6` | Dados de áudio I²S |
+| `GAIN` / `SD` | *N/C* | Padrão 9 dB / Sempre ativo |
+| `GND` | `GND` | Terra comum com ESP32-S3 |
+| `VIN` | `5V` | **Barramento 5 V separado do 3,3 V** do TFT/ToF |
+| `SPK+` / `SPK-` | Alto-falante 4 Ω / 8 Ω | Saída ponte-H — **nunca ligar ao GND** |
+
+![Diagrama Completo Projeto Mark I](docs/images/esp32s3-mark1-complete.svg)
+
+#### Configuração Segura de Wi-Fi e Voz (Zero Credenciais no Código)
+
+1. **Wi-Fi:** o SSID padrão é `Casa` (DHCP + mDNS `http://mark-i.local`), mas **nenhuma senha Wi-Fi é gravada no repositório ou binário**. Configure localmente via:
+   - **Serial (115200 bps):** `wifi Casa SUA_SENHA` e `tts http://IP_DO_PC:5050/tts`
+   - **Portal AP automático:** se sem senha, conecte-se ao Wi-Fi `Mark-I-Setup` e abra `http://192.168.4.1/`
+2. **Servidor TTS Local (custo zero, pt-BR neural):** rode o servidor em [tts-backend/](tts-backend/README.md) no seu PC/Raspberry Pi (`python server.py` na porta `5050`).
+3. **API REST Local do Mark I:** `GET /api/status`, `GET /api/sensor`, `POST /api/speak`, `POST /api/stop`, `POST /api/volume`, `GET /api/config`, `POST /api/config`, `POST /api/test-audio` (com suporte opcional a `X-MarkI-Token` / `Authorization: Bearer`).
 
 ### Conector FPC da Câmera OV5640 e Resolução de Conflitos de GPIO
 

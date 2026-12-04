@@ -22,11 +22,11 @@
       </div>
       <nav class="nav-links">
         <a href="#flasher">WebFlash</a>
+        <a href="#hardware-guide">Guia ToF &amp; Mark I</a>
         <a href="#camera-conflicts">Câmera &amp; GPIOs</a>
         <a href="#preview">Prévia Visual</a>
         <a href="#serial">Monitor Serial</a>
-        <a href="#wiring">Pinagem TFT</a>
-        <a href="#troubleshooting">Tela Branca</a>
+        <a href="#troubleshooting">Diagnóstico</a>
         <a class="btn btn-sm" href="https://github.com/duillio/ESP32-S3-N16R8-TFT-Tester" target="_blank" rel="noopener">GitHub &#8599;</a>
       </nav>
     </div>
@@ -78,9 +78,9 @@
       </div>
 
       <div class="card">
-        <h3 style="margin:0 0 6px;">Selecionar Perfil de Firmware (10 disponíveis)</h3>
+        <h3 style="margin:0 0 6px;">Selecionar Perfil de Firmware (11 disponíveis)</h3>
         <p class="muted" style="margin:0; font-size:0.84rem;">
-          Perfis 1–5, 9 e 10 preservam a pinagem TFT original (GPIO9–14). Perfis 6–8 utilizam a câmera <strong>OV5640 no conector FPC</strong>.
+          Perfis 1–5 e 9–11 preservam a pinagem TFT original (GPIO9–14). Perfis 6–8 utilizam a câmera <strong>OV5640 no conector FPC</strong>.
         </p>
 
         <div class="profile-list" id="profileList" role="radiogroup" aria-label="Perfis de Firmware">
@@ -157,8 +157,16 @@
           <label class="profile-option" data-profile="ili9341-tof-smiley">
             <input type="radio" name="profile" value="ili9341-tof-smiley" />
             <div class="profile-meta">
-              <strong>10. ILI9341 Standard + Sensor VL53L0X/VL53L1X + Smiley <span class="badge badge-green">NOVO • ROBÔ</span></strong>
+              <strong>10. ILI9341 Standard + Sensor VL53L0X/VL53L1X + Smiley <span class="badge">ROBÔ</span></strong>
               <span>Rosto amigável animado: "Estou sozinho" em espera e "OIeeee" com sorriso e aceno ao aproximar!</span>
+            </div>
+          </label>
+
+          <label class="profile-option" data-profile="ili9341-mark1-voice">
+            <input type="radio" name="profile" value="ili9341-mark1-voice" />
+            <div class="profile-meta">
+              <strong>11. ILI9341 Standard + Sensor VL53L0X/VL53L1X + Smiley + Voz <span class="badge badge-green">NOVO • MARK I</span></strong>
+              <span>Voz pt-BR via MAX98357A (GPIO4/5/6), Wi-Fi (http://mark-i.local), interface web de controle, API REST e animação de boca sincronizada.</span>
             </div>
           </label>
         </div>
@@ -187,6 +195,145 @@
         <div class="notice">
           <strong>Proteção da Flash:</strong> Esta WebFlash <strong>não apaga a memória Flash inteira</strong> por padrão.
         </div>
+      </div>
+    </section>
+
+    <!-- Hardware & Wiring Guide: Sensor ToF (Firmwares 9, 10) & Projeto Mark I (Firmware 11) -->
+    <section id="hardware-guide" class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <h3 class="section-title" style="margin:0;">Hardware &amp; Wiring Guide — Sensor ToF &amp; Projeto Mark I</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a class="btn btn-sm" href="https://github.com/duillio/ESP32-S3-N16R8-TFT-Tester/blob/main/docs/tof-sensor-guide.md" target="_blank" rel="noopener">Guia Técnico ToF Completo &#8599;</a>
+          <a class="btn btn-sm" href="https://github.com/duillio/ESP32-S3-N16R8-TFT-Tester/tree/main/tts-backend" target="_blank" rel="noopener">Backend TTS Local &#8599;</a>
+        </div>
+      </div>
+      <p class="muted" style="margin-top:0;">
+        Documentação oficial de montagem para os firmwares <strong>9 (ToF Dashboard)</strong>, <strong>10 (Smiley)</strong> e <strong>11 (Mark I — Smiley + Voz + Wi-Fi)</strong>.
+        O sensor <strong>VL53L0X</strong> (até ~200 cm) ou <strong>VL53L1X</strong> (até ~400 cm) é identificado automaticamente no endereço I²C <code>0x29</code> sem alterar nenhum fio do display TFT.
+      </p>
+
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="table-wrap">
+          <h4 style="margin:0 0 8px;">1. Display TFT ILI9341 (SPI — Perfis 1–5 e 9–11)</h4>
+          <table>
+            <thead>
+              <tr><th>Display</th><th>ESP32-S3</th><th>Observação</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>VCC / LED</code></td><td><code>3V3</code></td><td>Barramento 3,3 V</td></tr>
+              <tr><td><code>GND</code></td><td><code>GND</code></td><td>Terra comum</td></tr>
+              <tr><td><code>CS</code></td><td><code>GPIO10</code></td><td>Chip Select SPI</td></tr>
+              <tr><td><code>RESET</code></td><td><code>GPIO14</code></td><td>Reset de hardware</td></tr>
+              <tr><td><code>DC</code></td><td><code>GPIO9</code></td><td>Data / Command</td></tr>
+              <tr><td><code>MOSI</code></td><td><code>GPIO11</code></td><td>Dados SPI</td></tr>
+              <tr><td><code>SCK</code></td><td><code>GPIO12</code></td><td>Clock SPI (10 MHz)</td></tr>
+              <tr><td><code>MISO</code></td><td><code>GPIO13</code></td><td>Leitura SPI (opcional)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrap">
+          <h4 style="margin:0 0 8px;">2. Sensor ToF (I²C <code>0x29</code>) &amp; 3. Áudio MAX98357A (I²S — Mark I)</h4>
+          <table>
+            <thead>
+              <tr><th>Módulo</th><th>Pino</th><th>ESP32-S3</th><th>Observação</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>VL53L0X/1X</strong></td><td><code>VIN</code></td><td><code>3V3</code></td><td>Alimentação 3,3 V</td></tr>
+              <tr><td><strong>VL53L0X/1X</strong></td><td><code>GND</code></td><td><code>GND</code></td><td>Terra comum</td></tr>
+              <tr><td><strong>VL53L0X/1X</strong></td><td><code>SDA</code></td><td><code>GPIO1</code></td><td>I²C Dados (100 kHz)</td></tr>
+              <tr><td><strong>VL53L0X/1X</strong></td><td><code>SCL</code></td><td><code>GPIO2</code></td><td>I²C Clock (100 kHz)</td></tr>
+              <tr><td><strong>VL53L0X/1X</strong></td><td><code>GPIO1 / XSHUT</code></td><td><em>N/C</em></td><td>Deixar desconectados</td></tr>
+              <tr><td><strong>MAX98357A</strong></td><td><code>BCLK</code></td><td><code>GPIO4</code></td><td>Bit Clock I²S (Fw 11)</td></tr>
+              <tr><td><strong>MAX98357A</strong></td><td><code>LRC / WS</code></td><td><code>GPIO5</code></td><td>Word Select I²S (Fw 11)</td></tr>
+              <tr><td><strong>MAX98357A</strong></td><td><code>DIN</code></td><td><code>GPIO6</code></td><td>Dados I²S (Fw 11)</td></tr>
+              <tr><td><strong>MAX98357A</strong></td><td><code>VIN / GND</code></td><td><code>5V / GND</code></td><td><strong>5V separado do 3V3!</strong></td></tr>
+              <tr><td><strong>MAX98357A</strong></td><td><code>SPK+ / SPK-</code></td><td>Falante 4Ω/8Ω</td><td>Nunca ligar ao GND</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="notice" style="margin-top:14px;">
+        <strong>Importante sobre Protoboard e Detecção de Presença:</strong>
+        (1) Em protoboards de 830 pontos, os barramentos laterais costumam ser divididos ao meio — verifique a continuidade do <code>3V3</code> e <code>GND</code>.
+        (2) O sensor ToF mede <strong>distância de objetos</strong> (≤ 60 cm ativa presença; ≥ 65 cm retorna à espera), não identificando pessoas exclusivamente.
+        (3) No <strong>Mark I (Firmware 11)</strong>, alimente o MAX98357A em <code>5V</code> separado do barramento <code>3V3</code> para evitar ruído ou reinicialização do display.
+      </div>
+
+      <h4 style="margin:20px 0 6px;">Diagramas Visuais de Montagem (clique para ampliar ou baixar)</h4>
+      <div class="diagram-grid">
+        <article class="diagram-card">
+          <h4>Diagrama A — ESP32-S3 + Sensor ToF (4 fios)</h4>
+          <p>Ligação mínima I²C (3V3, GND, SDA=GPIO1, SCL=GPIO2) com GPIO1/XSHUT do módulo livres.</p>
+          <a href="images/esp32s3-tof-wiring.svg" target="_blank" rel="noopener">
+            <img src="images/esp32s3-tof-wiring.svg" alt="Diagrama ESP32-S3 + Sensor ToF VL53L0X/VL53L1X" class="diagram-thumb" loading="lazy" />
+          </a>
+          <div class="diagram-actions">
+            <a class="btn btn-sm" href="images/esp32s3-tof-wiring.svg" target="_blank" rel="noopener">Ampliar &#8599;</a>
+            <a class="btn btn-sm" href="images/esp32s3-tof-wiring.svg" download>&#8681; Baixar SVG</a>
+          </div>
+        </article>
+
+        <article class="diagram-card">
+          <h4>Diagrama B — ESP32-S3 + Display ILI9341 + Sensor ToF</h4>
+          <p>Barramentos SPI (GPIO9–14) e I²C (GPIO1–2) operando simultaneamente sem conflitos.</p>
+          <a href="images/esp32s3-ili9341-tof-wiring.svg" target="_blank" rel="noopener">
+            <img src="images/esp32s3-ili9341-tof-wiring.svg" alt="Diagrama ESP32-S3 + ILI9341 + Sensor ToF" class="diagram-thumb" loading="lazy" />
+          </a>
+          <div class="diagram-actions">
+            <a class="btn btn-sm" href="images/esp32s3-ili9341-tof-wiring.svg" target="_blank" rel="noopener">Ampliar &#8599;</a>
+            <a class="btn btn-sm" href="images/esp32s3-ili9341-tof-wiring.svg" download>&#8681; Baixar SVG</a>
+          </div>
+        </article>
+
+        <article class="diagram-card">
+          <h4>Referência Lógica — ESP32-S3 + ILI9341 + ToF</h4>
+          <p>Diagrama lógico de referência com barramentos SPI, I²C e alimentação em protoboard.</p>
+          <a href="images/esp32s3-ili9341-tof-reference.png" target="_blank" rel="noopener">
+            <img src="images/esp32s3-ili9341-tof-reference.png" alt="Referência lógica ESP32-S3 + ILI9341 + ToF" class="diagram-thumb" loading="lazy" />
+          </a>
+          <div class="diagram-actions">
+            <a class="btn btn-sm" href="images/esp32s3-ili9341-tof-reference.png" target="_blank" rel="noopener">Ampliar &#8599;</a>
+            <a class="btn btn-sm" href="images/esp32s3-ili9341-tof-reference.png" download>&#8681; Baixar PNG</a>
+          </div>
+        </article>
+
+        <article class="diagram-card">
+          <h4>Diagrama C — Montagem Completa em Protoboard</h4>
+          <p>Layout físico sugerido com distribuição dos trilhos +3,3 V / GND e alerta de ponte central.</p>
+          <a href="images/esp32s3-breadboard-complete.svg" target="_blank" rel="noopener">
+            <img src="images/esp32s3-breadboard-complete.svg" alt="Montagem completa em protoboard ESP32-S3 + ILI9341 + ToF" class="diagram-thumb" loading="lazy" />
+          </a>
+          <div class="diagram-actions">
+            <a class="btn btn-sm" href="images/esp32s3-breadboard-complete.svg" target="_blank" rel="noopener">Ampliar &#8599;</a>
+            <a class="btn btn-sm" href="images/esp32s3-breadboard-complete.svg" download>&#8681; Baixar SVG</a>
+          </div>
+        </article>
+
+        <article class="diagram-card">
+          <h4>Diagrama Mark I — Completo com Áudio MAX98357A (Fw 11)</h4>
+          <p>Inclui amplificador I²S MAX98357A (GPIO4/5/6), alto-falante 4Ω/8Ω e alimentação 5V separada.</p>
+          <a href="images/esp32s3-mark1-complete.svg" target="_blank" rel="noopener">
+            <img src="images/esp32s3-mark1-complete.svg" alt="Diagrama completo Projeto Mark I com MAX98357A" class="diagram-thumb" loading="lazy" />
+          </a>
+          <div class="diagram-actions">
+            <a class="btn btn-sm" href="images/esp32s3-mark1-complete.svg" target="_blank" rel="noopener">Ampliar &#8599;</a>
+            <a class="btn btn-sm" href="images/esp32s3-mark1-complete.svg" download>&#8681; Baixar SVG</a>
+          </div>
+        </article>
+
+        <article class="diagram-card">
+          <h4>Estados Visuais do Smiley (Firmwares 10 e 11)</h4>
+          <p>Transições visuais: Em Espera ("estou sozinho"), Presença ("OIeeee"), Pensando e Falando.</p>
+          <a href="images/smiley-states-preview.svg" target="_blank" rel="noopener">
+            <img src="images/smiley-states-preview.svg" alt="Estados visuais do personagem Smiley" class="diagram-thumb" loading="lazy" />
+          </a>
+          <div class="diagram-actions">
+            <a class="btn btn-sm" href="images/smiley-states-preview.svg" target="_blank" rel="noopener">Ampliar &#8599;</a>
+            <a class="btn btn-sm" href="images/smiley-states-preview.svg" download>&#8681; Baixar SVG</a>
+          </div>
+        </article>
       </div>
     </section>
 

@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" aria-label="Diagrama B: ESP32-S3 + Display ILI9341 + Sensor ToF VL53L0X/VL53L1X">
+  <rect width="960" height="540" rx="14" fill="#0b1120"/>
+  <text x="480" y="34" fill="#38bdf8" font-family="Segoe UI, system-ui, sans-serif" font-size="19" font-weight="700" text-anchor="middle">
+    Diagrama B — ESP32-S3 N16R8 + Display ILI9341 (SPI) + Sensor ToF (I²C)
+  </text>
+  <text x="480" y="54" fill="#94a3b8" font-family="Segoe UI, system-ui, sans-serif" font-size="12" text-anchor="middle">
+    Barramento SPI (Display) e I²C (ToF) totalmente independentes • Alimentação 3,3 V compartilhada
+  </text>
+
+  <!-- ESP32-S3 -->
+  <rect x="36" y="76" width="218" height="428" rx="12" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+  <text x="145" y="106" fill="#f8fafc" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700" text-anchor="middle">ESP32-S3 N16R8</text>
+  <text x="145" y="123" fill="#38bdf8" font-family="monospace" font-size="10" text-anchor="middle">16MB Flash • 8MB PSRAM</text>
+
+  <g font-family="monospace" font-size="11" font-weight="700">
+    <rect x="132" y="140" width="110" height="22" rx="4" fill="#eab308"/><text x="187" y="155" fill="#0f172a" text-anchor="middle">GPIO10</text>
+    <rect x="132" y="168" width="110" height="22" rx="4" fill="#9333ea"/><text x="187" y="183" fill="#fff" text-anchor="middle">GPIO14</text>
+    <rect x="132" y="196" width="110" height="22" rx="4" fill="#f97316"/><text x="187" y="211" fill="#0f172a" text-anchor="middle">GPIO9</text>
+    <rect x="132" y="224" width="110" height="22" rx="4" fill="#22c55e"/><text x="187" y="239" fill="#0f172a" text-anchor="middle">GPIO11</text>
+    <rect x="132" y="252" width="110" height="22" rx="4" fill="#3b82f6"/><text x="187" y="267" fill="#fff" text-anchor="middle">GPIO12</text>
+    <rect x="132" y="280" width="110" height="22" rx="4" fill="#06b6d4"/><text x="187" y="295" fill="#0f172a" text-anchor="middle">GPIO13</text>
+
+    <rect x="132" y="330" width="110" height="22" rx="4" fill="#dc2626"/><text x="187" y="345" fill="#fff" text-anchor="middle">3V3</text>
+    <rect x="132" y="362" width="110" height="22" rx="4" fill="#0f172a" stroke="#94a3b8"/><text x="187" y="377" fill="#e2e8f0" text-anchor="middle">GND</text>
+
+    <rect x="132" y="424" width="110" height="22" rx="4" fill="#eab308"/><text x="187" y="439" fill="#0f172a" text-anchor="middle">GPIO2 (SCL)</text>
+    <rect x="132" y="454" width="110" height="22" rx="4" fill="#22c55e"/><text x="187" y="469" fill="#0f172a" text-anchor="middle">GPIO1 (SDA)</text>
+  </g>
+
+  <!-- Shared Power Bus Box (Center) -->
+  <rect x="330" y="316" width="260" height="84" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="460" y="335" fill="#cbd5e1" font-family="Segoe UI, sans-serif" font-size="11" font-weight="700" text-anchor="middle">BARRAMENTO COMPARTILHADO (PROTOBOARD)</text>
+  <line x1="346" y1="354" x2="574" y2="354" stroke="#ef4444" stroke-width="4"/>
+  <text x="460" y="349" fill="#fca5a5" font-family="monospace" font-size="10" text-anchor="middle">+ 3,3 V</text>
+  <line x1="346" y1="382" x2="574" y2="382" stroke="#64748b" stroke-width="4"/>
+  <text x="460" y="377" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">- GND</text>
+
+  <!-- TFT ILI9341 -->
+  <rect x="692" y="76" width="232" height="278" rx="12" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="808" y="102" fill="#fff" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" text-anchor="middle">TFT ILI9341 (240×320)</text>
+  <g font-family="monospace" font-size="11" font-weight="700">
+    <rect x="702" y="140" width="96" height="22" rx="4" fill="#eab308"/><text x="750" y="155" fill="#0f172a" text-anchor="middle">03 CS</text>
+    <rect x="702" y="168" width="96" height="22" rx="4" fill="#9333ea"/><text x="750" y="183" fill="#fff" text-anchor="middle">04 RESET</text>
+    <rect x="702" y="196" width="96" height="22" rx="4" fill="#f97316"/><text x="750" y="211" fill="#0f172a" text-anchor="middle">05 DC</text>
+    <rect x="702" y="224" width="96" height="22" rx="4" fill="#22c55e"/><text x="750" y="239" fill="#0f172a" text-anchor="middle">06 MOSI</text>
+    <rect x="702" y="252" width="96" height="22" rx="4" fill="#3b82f6"/><text x="750" y="267" fill="#fff" text-anchor="middle">07 SCK</text>
+    <rect x="702" y="280" width="96" height="22" rx="4" fill="#06b6d4"/><text x="750" y="295" fill="#0f172a" text-anchor="middle">09 MISO</text>
+    <rect x="702" y="308" width="96" height="18" rx="4" fill="#dc2626"/><text x="750" y="321" fill="#fff" font-size="10" text-anchor="middle">01 VCC / 08 LED</text>
+    <rect x="702" y="330" width="96" height="18" rx="4" fill="#0f172a" stroke="#94a3b8"/><text x="750" y="343" fill="#e2e8f0" font-size="10" text-anchor="middle">02 GND</text>
+  </g>
+  <!-- Mini Smiley icon on TFT -->
+  <rect x="812" y="140" width="98" height="150" rx="6" fill="#020617" stroke="#334155"/>
+  <circle cx="861" cy="204" r="28" fill="#facc15"/>
+  <circle cx="851" cy="196" r="4" fill="#0f172a"/>
+  <circle cx="871" cy="196" r="4" fill="#0f172a"/>
+  <path d="M 848 212 Q 861 224 874 212" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+  <text x="861" y="262" fill="#4ade80" font-family="monospace" font-size="10" text-anchor="middle">OIeeee</text>
+
+  <!-- ToF Module -->
+  <rect x="692" y="370" width="232" height="134" rx="12" fill="#581c87" stroke="#a855f7" stroke-width="1.5"/>
+  <text x="808" y="392" fill="#f3e8ff" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">VL53L0X / VL53L1X (0x29)</text>
+  <g font-family="monospace" font-size="10" font-weight="700">
+    <rect x="702" y="400" width="84" height="18" rx="4" fill="#dc2626"/><text x="744" y="413" fill="#fff" text-anchor="middle">VIN (3V3)</text>
+    <rect x="800" y="400" width="84" height="18" rx="4" fill="#0f172a" stroke="#94a3b8"/><text x="842" y="413" fill="#e2e8f0" text-anchor="middle">GND</text>
+    <rect x="702" y="424" width="84" height="20" rx="4" fill="#eab308"/><text x="744" y="438" fill="#0f172a" text-anchor="middle">SCL</text>
+    <rect x="702" y="454" width="84" height="20" rx="4" fill="#22c55e"/><text x="744" y="468" fill="#0f172a" text-anchor="middle">SDA</text>
+    <text x="842" y="438" fill="#d8b4fe" text-anchor="middle">GPIO1: N/C</text>
+    <text x="842" y="468" fill="#d8b4fe" text-anchor="middle">XSHUT: N/C</text>
+  </g>
+
+  <!-- SPI Wires -->
+  <g fill="none" stroke-width="3.5" stroke-linecap="round">
+    <line x1="254" y1="151" x2="692" y2="151" stroke="#eab308"/>
+    <line x1="254" y1="179" x2="692" y2="179" stroke="#a855f7"/>
+    <line x1="254" y1="207" x2="692" y2="207" stroke="#f97316"/>
+    <line x1="254" y1="235" x2="692" y2="235" stroke="#22c55e"/>
+    <line x1="254" y1="263" x2="692" y2="263" stroke="#3b82f6"/>
+    <line x1="254" y1="291" x2="692" y2="291" stroke="#06b6d4"/>
+    <!-- Power to bus -->
+    <polyline points="254,341 300,341 300,354 346,354" stroke="#ef4444"/>
+    <polyline points="254,373 300,373 300,382 346,382" stroke="#64748b"/>
+    <!-- Bus to TFT -->
+    <polyline points="550,354 630,354 630,317 692,317" stroke="#ef4444"/>
+    <polyline points="566,382 646,382 646,339 692,339" stroke="#64748b"/>
+    <!-- Bus to ToF -->
+    <polyline points="550,354 630,354 630,409 692,409" stroke="#ef4444"/>
+    <polyline points="566,382 612,382 612,415 692,415" stroke="#64748b"/>
+    <!-- I2C Wires -->
+    <line x1="254" y1="435" x2="692" y2="435" stroke="#eab308"/>
+    <line x1="254" y1="465" x2="692" y2="465" stroke="#22c55e"/>
+  </g>
+  <text x="460" y="138" fill="#94a3b8" font-family="monospace" font-size="11" text-anchor="middle">COMUNICAÇÃO SPI (10 MHz)</text>
+  <text x="460" y="427" fill="#fde047" font-family="monospace" font-size="10" text-anchor="middle">I²C SCL (GPIO2 → SCL)</text>
+  <text x="460" y="457" fill="#86efac" font-family="monospace" font-size="10" text-anchor="middle">I²C SDA (GPIO1 → SDA)</text>
+  <text x="480" y="526" fill="#64748b" font-family="Segoe UI, sans-serif" font-size="11" text-anchor="middle">
+    Perfis compatíveis: 9 (Dashboard ToF) e 10 (Smiley Interativo) • Posição dos pinos representada de forma lógica.
+  </text>
+</svg>

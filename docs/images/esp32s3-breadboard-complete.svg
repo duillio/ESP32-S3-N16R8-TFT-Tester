@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 560" width="980" height="560" role="img" aria-label="Diagrama C: Montagem completa em protoboard ESP32-S3 + ILI9341 + VL53L0X/VL53L1X">
+  <rect width="980" height="560" rx="14" fill="#0b1120"/>
+  <text x="490" y="34" fill="#38bdf8" font-family="Segoe UI, system-ui, sans-serif" font-size="19" font-weight="700" text-anchor="middle">
+    Diagrama C — Montagem Completa em Protoboard (3,3 V Compartilhado)
+  </text>
+  <text x="490" y="54" fill="#94a3b8" font-family="Segoe UI, system-ui, sans-serif" font-size="12" text-anchor="middle">
+    Distribuição de alimentação pelos trilhos laterais da protoboard • Atenção à continuidade no meio do trilho!
+  </text>
+
+  <!-- Breadboard Body -->
+  <rect x="40" y="78" width="900" height="390" rx="14" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="3"/>
+  <!-- Top Power Rails (+3.3V Red / -GND Blue-Black) -->
+  <rect x="64" y="92" width="852" height="36" rx="6" fill="#e2e8f0"/>
+  <line x1="76" y1="103" x2="904" y2="103" stroke="#dc2626" stroke-width="3"/>
+  <line x1="76" y1="118" x2="904" y2="118" stroke="#1e293b" stroke-width="3"/>
+  <text x="86" y="100" fill="#dc2626" font-family="monospace" font-size="10" font-weight="700">+ 3.3V RAIL</text>
+  <text x="86" y="126" fill="#0f172a" font-family="monospace" font-size="10" font-weight="700">- GND RAIL</text>
+  <!-- Center rail split notice -->
+  <rect x="462" y="95" width="56" height="30" rx="4" fill="#fef08a" stroke="#ca8a04"/>
+  <text x="490" y="114" fill="#713f12" font-family="monospace" font-size="9" font-weight="700" text-anchor="middle">BRIDGE!</text>
+
+  <!-- Center Trench -->
+  <rect x="64" y="256" width="852" height="16" rx="4" fill="#cbd5e1"/>
+  <text x="490" y="268" fill="#475569" font-family="monospace" font-size="10" text-anchor="middle">CANAL CENTRAL DA PROTOBOARD</text>
+
+  <!-- ESP32-S3 on Left -->
+  <rect x="80" y="164" width="210" height="206" rx="10" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+  <text x="185" y="190" fill="#f8fafc" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">ESP32-S3-CAM N16R8</text>
+  <text x="185" y="206" fill="#38bdf8" font-family="monospace" font-size="10" text-anchor="middle">USB-C (5V entrada)</text>
+  <g font-family="monospace" font-size="9" fill="#e2e8f0">
+    <text x="92" y="232">3V3 &#8594; Trilho +3.3V</text>
+    <text x="92" y="248">GND &#8594; Trilho -GND</text>
+    <text x="92" y="270" fill="#fde047">GPIO10 &#8594; CS   | GPIO9 &#8594; DC</text>
+    <text x="92" y="286" fill="#86efac">GPIO11 &#8594; MOSI | GPIO12 &#8594; SCK</text>
+    <text x="92" y="302" fill="#d8b4fe">GPIO14 &#8594; RST  | GPIO13 &#8594; MISO</text>
+    <text x="92" y="324" fill="#67e8f9">GPIO1 &#8594; SDA   | GPIO2 &#8594; SCL</text>
+  </g>
+  <rect x="135" y="346" width="100" height="18" rx="4" fill="#475569"/>
+  <text x="185" y="359" fill="#f8fafc" font-family="monospace" font-size="9" text-anchor="middle">USB-C DATA</text>
+
+  <!-- TFT Module Center-Right -->
+  <rect x="355" y="160" width="250" height="222" rx="10" fill="#7f1d1d" stroke="#ef4444" stroke-width="2"/>
+  <text x="480" y="182" fill="#fff" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Display 2.4" TFT ILI9341</text>
+  <rect x="385" y="192" width="190" height="132" rx="6" fill="#151a23" stroke="#334155"/>
+  <text x="480" y="218" fill="#38bdf8" font-family="monospace" font-size="10" text-anchor="middle">ToF DISTANCE SENSOR</text>
+  <text x="480" y="264" fill="#4ade80" font-family="monospace" font-size="22" font-weight="700" text-anchor="middle">42.5 cm</text>
+  <text x="480" y="294" fill="#4ade80" font-family="monospace" font-size="10" text-anchor="middle">PRESENCA DETECTADA</text>
+  <text x="480" y="356" fill="#fecaca" font-family="monospace" font-size="9" text-anchor="middle">VCC + LED &#8594; +3.3V | GND &#8594; -GND</text>
+  <text x="480" y="370" fill="#fde68a" font-family="monospace" font-size="9" text-anchor="middle">CS=10 RST=14 DC=9 MOSI=11 SCK=12 MISO=13</text>
+
+  <!-- Purple ToF Module Right -->
+  <rect x="665" y="176" width="230" height="190" rx="10" fill="#581c87" stroke="#a855f7" stroke-width="2"/>
+  <text x="780" y="200" fill="#f3e8ff" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Módulo ToF VL53L0/1XV2</text>
+  <rect x="748" y="214" width="64" height="32" rx="5" fill="#1e1b4b" stroke="#c084fc"/>
+  <rect x="758" y="223" width="14" height="14" rx="2" fill="#94a3b8"/>
+  <rect x="788" y="223" width="14" height="14" rx="2" fill="#94a3b8"/>
+  <g font-family="monospace" font-size="10" fill="#f3e8ff">
+    <text x="680" y="274" fill="#fca5a5">VIN  &#8594; Trilho +3.3V</text>
+    <text x="680" y="290" fill="#cbd5e1">GND  &#8594; Trilho -GND</text>
+    <text x="680" y="306" fill="#fde047">SCL  &#8594; ESP32 GPIO2</text>
+    <text x="680" y="322" fill="#86efac">SDA  &#8594; ESP32 GPIO1</text>
+    <text x="680" y="344" fill="#d8b4fe">GPIO1 / XSHUT: NÃO LIGAR</text>
+  </g>
+
+  <!-- Power drop jumpers from top rail -->
+  <g fill="none" stroke-width="3">
+    <line x1="120" y1="103" x2="120" y2="164" stroke="#dc2626"/>
+    <line x1="140" y1="118" x2="140" y2="164" stroke="#0f172a"/>
+    <line x1="420" y1="103" x2="420" y2="160" stroke="#dc2626"/>
+    <line x1="440" y1="118" x2="440" y2="160" stroke="#0f172a"/>
+    <line x1="740" y1="103" x2="740" y2="176" stroke="#dc2626"/>
+    <line x1="760" y1="118" x2="760" y2="176" stroke="#0f172a"/>
+  </g>
+
+  <!-- Signal bundles -->
+  <g fill="none" stroke-width="3" stroke-linecap="round">
+    <path d="M 290 280 C 315 280, 330 280, 355 280" stroke="#3b82f6"/>
+    <path d="M 290 292 C 315 292, 330 292, 355 292" stroke="#22c55e"/>
+    <path d="M 290 304 C 315 304, 330 304, 355 304" stroke="#f97316"/>
+    <path d="M 290 316 C 315 316, 330 316, 355 316" stroke="#eab308"/>
+    <!-- I2C routed cleanly underneath -->
+    <polyline points="220,370 220,420 710,420 710,366" stroke="#eab308"/>
+    <polyline points="240,370 240,438 730,438 730,366" stroke="#22c55e"/>
+  </g>
+  <text x="480" y="414" fill="#854d0e" font-family="monospace" font-size="10" font-weight="700" text-anchor="middle">I²C SCL (GPIO2)</text>
+  <text x="480" y="454" fill="#166534" font-family="monospace" font-size="10" font-weight="700" text-anchor="middle">I²C SDA (GPIO1)</text>
+
+  <!-- Legend / Rail Continuity Warning -->
+  <rect x="40" y="484" width="900" height="58" rx="10" fill="#1e293b" stroke="#334155"/>
+  <text x="490" y="506" fill="#fde68a" font-family="Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="middle">
+    Dica de Protoboard: Algumas protoboards de 830 pontos possuem interrupção no meio dos trilhos + e − (indicada por "BRIDGE!").
+  </text>
+  <text x="490" y="526" fill="#cbd5e1" font-family="Segoe UI, sans-serif" font-size="11" text-anchor="middle">
+    Se as linhas vermelha/azul forem interrompidas no centro, adicione 2 jumpers curtos unindo as duas metades do trilho +3,3 V e −GND.
+  </text>
+</svg>

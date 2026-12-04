@@ -1,10 +1,10 @@
 {
   "project": "ESP32-S3-N16R8-TFT-Tester",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "chip_family": "ESP32-S3",
   "flash_size": "16MB",
   "psram": "8MB OPI",
-  "generated_at_utc": "2026-12-03T20:57:32Z",
+  "generated_at_utc": "2026-12-04T15:10:33Z",
   "profiles": {
     "standard": {
       "id": "standard",
@@ -403,6 +403,46 @@
         "firmware-merged.bin": {
           "size_bytes": 431616,
           "sha256": "ccd2c68f8c4ec0b0f30dba20c41a282622a048d37ed1701f6402a16a0f42f6c7"
+        }
+      }
+    },
+    "ili9341-mark1-voice": {
+      "id": "ili9341-mark1-voice",
+      "name": "ILI9341 + ToF + Smiley + Voz (Mark I)",
+      "driver": "ILI9341 + VL53L0X/VL53L1X + MAX98357A I2S",
+      "spi_mhz": "10",
+      "manifest": "ili9341-mark1-voice/manifest.json",
+      "merged_bin": "ili9341-mark1-voice/firmware-merged.bin",
+      "merged_size_bytes": 1327520,
+      "merged_sha256": "2e765bf3fb4e40c71b2ab75e55e1dc9dcabfe6cd56bb82150110b9375cb1b10d",
+      "firmware_size_bytes": 1261984,
+      "firmware_sha256": "5117209110700e239537370f404e15bdb237d9ece71b64fd1783e27b654f7e4e",
+      "offsets": {
+        "bootloader.bin": "0x0",
+        "partitions.bin": "0x8000",
+        "boot_app0.bin": "0xe000",
+        "firmware.bin": "0x10000"
+      },
+      "files": {
+        "bootloader.bin": {
+          "size_bytes": 20096,
+          "sha256": "57be7946f0ada18ae40cb1fa1e6794ac903bd97ccc0de06e0291fd2a93431e84"
+        },
+        "partitions.bin": {
+          "size_bytes": 3072,
+          "sha256": "bd0f7954aca2ef7d925ee21aaa1f3dc8822d1d6ce5cbbd26a135e5886bfff6ce"
+        },
+        "boot_app0.bin": {
+          "size_bytes": 8192,
+          "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+        },
+        "firmware.bin": {
+          "size_bytes": 1261984,
+          "sha256": "5117209110700e239537370f404e15bdb237d9ece71b64fd1783e27b654f7e4e"
+        },
+        "firmware-merged.bin": {
+          "size_bytes": 1327520,
+          "sha256": "2e765bf3fb4e40c71b2ab75e55e1dc9dcabfe6cd56bb82150110b9375cb1b10d"
         }
       }
     }

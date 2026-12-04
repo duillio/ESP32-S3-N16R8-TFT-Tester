@@ -71,6 +71,12 @@ PROFILES: Dict[str, Dict[str, str]] = {
         "driver": "ILI9341 + VL53L0X/VL53L1X",
         "spi_mhz": "10",
     },
+    "ili9341-mark1-voice": {
+        "name": "Project Mark I — ILI9341 + ToF + Smiley + MAX98357A Voice + Wi-Fi",
+        "short_name": "ILI9341 + ToF + Smiley + Voz (Mark I)",
+        "driver": "ILI9341 + VL53L0X/VL53L1X + MAX98357A I2S",
+        "spi_mhz": "10",
+    },
 }
 
 

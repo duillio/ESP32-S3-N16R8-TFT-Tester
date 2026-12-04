@@ -23,6 +23,7 @@ REQUIRED_PROFILES = [
     "ov5640-wifi",
     "ili9341-tof",
     "ili9341-tof-smiley",
+    "ili9341-mark1-voice",
 ]
 REQUIRED_BINS = [
     "bootloader.bin",

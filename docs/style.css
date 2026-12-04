@@ -413,6 +413,57 @@ td code {
   border-radius: 10px;
   border: 1px solid var(--border);
   display: block;
+  background: #0b1120;
+}
+
+.diagram-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 16px;
+}
+
+.diagram-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.diagram-card h4 {
+  margin: 0;
+  font-size: 0.96rem;
+  color: #f8fafc;
+}
+
+.diagram-card p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.diagram-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.diagram-thumb {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #070b14;
+  cursor: zoom-in;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.diagram-thumb:hover {
+  border-color: var(--accent);
 }
 
 .steps-list {
@@ -434,5 +485,5 @@ footer {
 }
 
 @media (max-width: 900px) {
-  .hero, .grid-2 { grid-template-columns: 1fr; }
+  .hero, .grid-2, .diagram-grid { grid-template-columns: 1fr; }
 }

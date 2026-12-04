@@ -4,6 +4,19 @@ Todas as alterações relevantes deste projeto serão documentadas neste arquivo
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e este projeto adota [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.4.0] - 2026-12-04
+
+### Adicionado
+- **Projeto Mark I — Perfil 11 (`ili9341-mark1-voice` — `11. ILI9341 Standard + Sensor VL53L0X/VL53L1X + Smiley + Voz`):**
+  - Arquitetura modular completa em 8 gerenciadores (`DisplayManager`, `SmileyAnimationManager`, `ToFSensorManager`, `AudioManager`, `TTSManager`, `WiFiManager`, `WebServerManager`, `ConfigurationManager`).
+  - Áudio digital I²S via **MAX98357A** (`BCLK=GPIO4`, `LRC=GPIO5`, `DIN=GPIO6`, 24 kHz 16-bit mono PCM) com controle de volume digital, interrupção imediata, sinal de teste e animação da boca do Smiley sincronizada com a amplitude RMS do áudio.
+  - Wi-Fi STA com SSID padrão `Casa` (senha configurável apenas localmente via NVS/Serial/Portal AP `Mark-I-Setup`, sem credenciais no repositório), mDNS `http://mark-i.local`, reconexão automática e operação offline segura.
+  - Interface Web embarcada **`MARK I — AI Robot Control`** (status, envio de fala até 500 caracteres, 7 frases rápidas, histórico das últimas 10 falas, configurações persistidas em NVS) e API REST local (`/api/status`, `/api/sensor`, `/api/speak`, `/api/stop`, `/api/volume`, `/api/config`, `/api/test-audio`).
+  - Backend TTS local em português brasileiro (`tts-backend/`: FastAPI + `edge-tts`/Piper + `ffmpeg` + Dockerfile) com custo zero e cache local.
+- **Documentação Técnica & Diagramas Visuais (ToF + Mark I):**
+  - Novo guia técnico completo [docs/tof-sensor-guide.md](docs/tof-sensor-guide.md) e nova seção **Hardware & Wiring Guide** na WebFlash (`docs/index.html`) com 6 diagramas (5 SVGs vetoriais + referência lógica PNG) ampliáveis e baixáveis.
+  - Todos os 10 perfis anteriores preservados intactos.
+
 ## [2.3.0] - 2026-12-03
 
 ### Adicionado

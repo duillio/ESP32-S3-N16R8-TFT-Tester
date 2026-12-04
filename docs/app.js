@@ -83,12 +83,21 @@
     },
     "ili9341-tof-smiley": {
       title: "10. ILI9341 Standard + Sensor VL53L0X/VL53L1X + Smiley",
-      category: "NOVO • PERSONAGEM ROBÔ INTERATIVO",
+      category: "PERSONAGEM ROBÔ INTERATIVO",
       desc: "Rosto de robô amarelo fofo e animado sobre fundo preto: exibe 'Estou sozinho' (piscando suavemente) quando não há ninguém por perto e muda para um sorriso alegre com mãozinha acenando e 'OIeeee' quando alguém se aproxima (<= 60 cm).",
       pins: "TFT original (CS=10, DC=9, RST=14, MOSI=11, SCK=12, MISO=13) + ToF I²C: VIN=3V3, GND=GND, SDA=GPIO1, SCL=GPIO2 (0x29, 100 kHz).",
       reqs: "ESP32-S3 N16R8 + Display TFT ILI9341 + Sensor VL53L0X ou VL53L1X (detecção automática).",
       install: "Mantenha a pinagem do TFT e do sensor ToF, selecione a opção 10, clique em Instalar e depois em Restart.",
       warning: "Usa filtro de mediana + histerese (60/65 cm) para evitar alternância rápida; inicia o personagem imediatamente antes do I²C (sem tela branca)."
+    },
+    "ili9341-mark1-voice": {
+      title: "11. ILI9341 Standard + Sensor VL53L0X/VL53L1X + Smiley + Voz",
+      category: "NOVO • PROJETO MARK I (WI-FI + TTS + MAX98357A)",
+      desc: "Evolução completa do Smiley: adiciona voz em português brasileiro via MAX98357A (I²S), conectividade Wi-Fi (SSID padrão 'Casa', mDNS http://mark-i.local), interface web embarcada 'MARK I — AI Robot Control', API REST local e animação de boca sincronizada com o áudio.",
+      pins: "TFT original (GPIO9–14) + ToF I²C (SDA=GPIO1, SCL=GPIO2, 3V3) + MAX98357A I²S (BCLK=GPIO4, LRC=GPIO5, DIN=GPIO6, VIN=5V separado, GND comum, GAIN/SD=N/C).",
+      reqs: "ESP32-S3 N16R8 + ILI9341 + VL53L0X/VL53L1X + MAX98357A + Alto-falante 4Ω/8Ω + Backend TTS local (pasta tts-backend/).",
+      install: "Instale, reinicie e configure a senha do Wi-Fi via Serial ('wifi Casa SUA_SENHA') ou AP 'Mark-I-Setup'. Depois acesse http://mark-i.local.",
+      warning: "SEGURANÇA: Nenhuma senha Wi-Fi é gravada no código. Alimente o MAX98357A em barramento 5V separado do 3V3 do display/ToF e nunca ligue SPK-/SPK+ ao GND."
     }
   };
 

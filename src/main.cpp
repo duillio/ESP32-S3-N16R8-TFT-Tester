@@ -37,6 +37,13 @@ void tofSmileyLoop();
 void setup() { tofSmileySetup(); }
 void loop()  { tofSmileyLoop();  }
 
+#elif defined(FIRMWARE_MODE_MARK1_VOICE) && FIRMWARE_MODE_MARK1_VOICE
+void mark1Setup();
+void mark1Loop();
+
+void setup() { mark1Setup(); }
+void loop()  { mark1Loop();  }
+
 #else
 // Default mode: TFT Diagnostic Suite (original 5 profiles, pinout preserved)
 #include "hardware_diagnostics.h"
